@@ -143,6 +143,7 @@ const playground = () => ({
   preset: 'valid',
   tab: 0,
   left: 0,
+  picked: -1,
   presets: [
     { id: 'valid', label: T.presetValid },
     { id: 'missing', label: T.presetMissing },
@@ -195,6 +196,27 @@ const playground = () => ({
   },
   get lineNumbers() {
     return Array.from({ length: this.src.split('\n').length }, (_, i) => i + 1).join('\n');
+  },
+  // The trail map: one checkpoint per variable, colored by its issue.
+  get checkpoints() {
+    const o = this.outcome;
+    const issues = o.ok ? {} : Object.fromEntries(o.error.issues.map((i) => [i.key, i]));
+    return Object.keys(SCHEMA).map((key, i) => {
+      const issue = issues[key];
+      const state = issue ? issue.reason : 'ok';
+      const [x, y] = T.trail[i % T.trail.length];
+      const label = state === 'ok' ? T.cpOk : state === 'missing' ? T.cpMissing : T.cpInvalid;
+      const given = o.source[key] != null && o.source[key] !== '';
+      const note = issue ? key + ' ' + issue.message + (issue.hint ? '. ' + issue.hint[0].toUpperCase() + issue.hint.slice(1) : '') : given ? fmt(T.cpNoteOk, { type: TYPES[key] }) : T.cpNoteDefault;
+      const color = state === 'ok' ? 'pine' : state === 'missing' ? 'ochre' : 'rust';
+      return { key, state, label, note, color, x, y };
+    });
+  },
+  get checkpoint() {
+    const all = this.checkpoints;
+    // With nothing picked, show the first problem on the route, or the last flag.
+    const i = this.picked >= 0 ? this.picked : Math.max(0, all.findIndex((c) => c.state !== 'ok'));
+    return all[i] || { key: '', label: '', note: T.cpPick, color: 'pine' };
   },
   load(id) {
     this.preset = id;
@@ -297,7 +319,12 @@ const theme = () => ({
   toggle() {
     this.dark = !this.dark;
     const value = this.dark ? 'dark' : 'light';
-    document.documentElement.dataset.theme = value;
+    const root = document.documentElement;
+    root.dataset.theme = value;
+    // An explicit scheme keeps forced dark modes (Opera GX) away from the page.
+    const scheme = 'only ' + value;
+    root.style.colorScheme = scheme;
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', scheme);
     store.set('envyak-theme', value);
   },
 });
@@ -413,34 +440,57 @@ const onScroll = () => topbar?.classList.toggle('scrolled', scrollY > 12);
 addEventListener('scroll', onScroll, { passive: true });
 onScroll();
 
-const stage = document.getElementById('stage');
+// Ridges drift at their own depth on scroll and follow the pointer a little.
+const layers = [...document.querySelectorAll('[data-depth]')];
+const hero = document.querySelector('.yk-hero');
 const finePointer = matchMedia('(pointer: fine)').matches;
-if (stage && !reduceMotion && finePointer) {
-  addEventListener(
-    'pointermove',
-    (event) => {
-      const x = event.clientX / innerWidth - 0.5;
-      const y = event.clientY / innerHeight - 0.5;
-      stage.style.setProperty('--px', `${(x * 14).toFixed(1)}px`);
-      stage.style.setProperty('--py', `${(y * 10).toFixed(1)}px`);
-    },
-    { passive: true },
-  );
+if (layers.length && hero && !reduceMotion) {
+  let px = 0;
+  let queued = false;
+  const paint = () => {
+    queued = false;
+    const y = Math.min(scrollY, hero.offsetHeight);
+    for (const el of layers) {
+      const d = Number(el.dataset.depth);
+      el.style.setProperty('--ly', (y * d * 0.6).toFixed(1) + 'px');
+      el.style.setProperty('--lx', (px * d * 60).toFixed(1) + 'px');
+    }
+  };
+  const queue = () => {
+    if (!queued) (queued = true), later(paint);
+  };
+  addEventListener('scroll', queue, { passive: true });
+  if (finePointer)
+    hero.addEventListener(
+      'pointermove',
+      (event) => {
+        px = event.clientX / innerWidth - 0.5;
+        queue();
+      },
+      { passive: true },
+    );
+  paint();
 }
 
-// Cards light up under the pointer.
-if (!reduceMotion && finePointer)
-  document.addEventListener(
-    'pointermove',
-    (event) => {
-      const card = event.target instanceof Element && event.target.closest('.card');
-      if (!card) return;
-      const box = card.getBoundingClientRect();
-      card.style.setProperty('--mx', `${event.clientX - box.left}px`);
-      card.style.setProperty('--my', `${event.clientY - box.top}px`);
-    },
-    { passive: true },
-  );
+// The altimeter: a yak climbs the rail as you scroll, and passed camps light up.
+const altimeter = document.getElementById('altimeter');
+if (altimeter) {
+  const camps = [...altimeter.querySelectorAll('a[data-camp]')].map((a) => [a, document.getElementById(a.dataset.camp)]);
+  const climb = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    altimeter.style.setProperty('--climb', max > 0 ? Math.min(1, scrollY / max).toFixed(3) : '0');
+    let current = null;
+    for (const [a, section] of camps) {
+      const passed = section && section.getBoundingClientRect().top < innerHeight * 0.4;
+      a.classList.toggle('passed', !!passed);
+      if (passed) current = a;
+    }
+    for (const [a] of camps) a === current ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current');
+  };
+  addEventListener('scroll', climb, { passive: true });
+  addEventListener('resize', climb, { passive: true });
+  climb();
+}
 
 // Numbers count up once when they scroll into view.
 const counters = document.querySelectorAll('[data-count]');
