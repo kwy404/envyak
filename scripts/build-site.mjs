@@ -32,7 +32,7 @@ for (const { code } of LANGS)
     if (!(key in strings[code])) throw new Error(`site/i18n/${code}.json is missing "${key}"`);
 
 // Text rules for everything we publish: no em or en dashes, no emoji.
-const FORBIDDEN = /[–—\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+const FORBIDDEN = /[\u2013\u2014\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
 for (const { code } of LANGS)
   for (const [key, value] of Object.entries(strings[code]))
     if (FORBIDDEN.test(value)) throw new Error(`site/i18n/${code}.json "${key}" has a dash or emoji`);
