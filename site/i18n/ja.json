@@ -12,7 +12,7 @@
   "themeLabel": "ダークモード",
   "langLabel": "言語",
   "githubLabel": "GitHub の envyak",
-  "heroBadge": "v0.1.0、依存ゼロ、{size} kB",
+  "heroBadge": "v0.1.1、依存ゼロ、{size} kB",
   "heroTitle1": "型付きの環境変数。",
   "heroTitle2": "エラーはまとめて一度に。",
   "heroLead": "設定を一度書くだけ。envyak はそれを読み取り、本物の数値、真偽値、URL、日付に変換し、TypeScript の型を正確に推論します。問題があれば、すべての変数についてひとつのメッセージで知らせます。シークレットを表示することはありません。",

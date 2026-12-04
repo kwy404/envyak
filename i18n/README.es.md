@@ -131,7 +131,7 @@ Lectura de las mismas 8 variables con cada biblioteca, mediana de 5 ejecuciones,
 | Biblioteca | Versión | Lecturas por segundo |
 | --- | --- | ---: |
 | comprobaciones escritas a mano (referencia) | | 1,166,400 |
-| **envyak** | 0.1.0 | **560,800** |
+| **envyak** | 0.1.1 | **560,800** |
 | @t3-oss/env-core + zod | 0.13.11, zod 4.6.7 | 559,600 |
 | envalid | 9.0.0 | 92,400 |
 | znv + zod | 1.0.0, zod 4.6.7 | 44,000 |

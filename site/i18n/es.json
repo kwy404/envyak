@@ -12,7 +12,7 @@
   "themeLabel": "Modo oscuro",
   "langLabel": "Idioma",
   "githubLabel": "envyak en GitHub",
-  "heroBadge": "v0.1.0, sin dependencias, {size} kB",
+  "heroBadge": "v0.1.1, sin dependencias, {size} kB",
   "heroTitle1": "Variables de entorno tipadas.",
   "heroTitle2": "Todos los errores a la vez.",
   "heroLead": "Describe tu configuración una sola vez. envyak la lee, la convierte en números, booleanos, URLs y fechas de verdad, infiere el tipo exacto de TypeScript y, cuando algo falla, te habla de todas las variables en un único mensaje, sin imprimir jamás un secreto.",

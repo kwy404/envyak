@@ -3,7 +3,7 @@
   "bench": [
     {
       "name": "envyak",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "rate": 560800,
       "me": true
     },

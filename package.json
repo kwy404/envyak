@@ -1,6 +1,6 @@
 {
   "name": "envyak",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Validate and parse environment variables with full TypeScript inference, every error reported at once, secrets masked, zero dependencies.",
   "keywords": [
     "env",

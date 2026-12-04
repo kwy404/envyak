@@ -12,7 +12,7 @@
   "themeLabel": "Dark mode",
   "langLabel": "Language",
   "githubLabel": "envyak on GitHub",
-  "heroBadge": "v0.1.0, zero dependencies, {size} kB",
+  "heroBadge": "v0.1.1, zero dependencies, {size} kB",
   "heroTitle1": "Typed environment variables.",
   "heroTitle2": "Every error at once.",
   "heroLead": "Describe your configuration once. envyak reads it, parses it into real numbers, booleans, URLs and dates, infers the exact TypeScript type, and when something is wrong it tells you about every variable in one message, without ever printing a secret.",
