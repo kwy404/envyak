@@ -225,22 +225,26 @@ export const config = env(
 
 // ------------------------------------------------------------ charts and tables
 const n = (x, code) => Math.round(x).toLocaleString({ pt: 'pt-BR', es: 'es-ES', ja: 'ja-JP' }[code] || 'en-US');
-const benchBars = (t, code) => {
+const benchPeaks = (t, code) => {
+  // Elevation profile: taller peak, more parses per second.
   const max = Math.max(...data.bench.map((b) => b.rate));
-  return `<div class="bars" role="list">${data.bench
+  const cls = (b) => (b.me ? ' me' : '') + (b.base ? ' base' : '');
+  const peaks = data.bench
     .map(
-      (b) => `<div class="bar${b.me ? ' me' : ''}${b.base ? ' base' : ''}" role="listitem">
-  <div class="bar-label">${esc(b.name)}<small>${esc(b.version)}</small></div>
-  <div class="bar-track" aria-label="${esc(b.name)}: ${n(b.rate, code)} ${esc(t.benchUnit)}"><div class="bar-fill" style="--w:${(b.rate / max).toFixed(3)}"></div><span class="bar-value">${n(b.rate, code)}/s</span></div>
+      (b, i) => `<div class="yk-peak${cls(b)}" role="listitem" style="--h:${(b.rate / max).toFixed(3)};--n:${i}" aria-label="${esc(b.name)}: ${n(b.rate, code)} ${esc(t.benchUnit)}">
+  <span class="yk-peak-flag" aria-hidden="true">${n(b.rate, code)}/s</span><span class="yk-peak-shape" aria-hidden="true"></span>
 </div>`,
     )
-    .join('\n')}</div>`;
+    .join('\n');
+  const names = data.bench.map((b) => `<span><b>${esc(b.name)}</b>${esc(b.version)}</span>`).join('');
+  return `<div class="yk-peaks" role="list">${peaks}</div><div class="yk-peak-names" aria-hidden="true">${names}</div>`;
 };
 const kb = (bytes) => (bytes / 1000).toFixed(1);
 const sizeBars = () => {
+  // Pack weight: one rope per library.
   const max = Math.max(...data.size.map((b) => b.bytes));
   // A square root scale keeps the small libraries visible next to 90 kB.
-  return `<div class="bars" role="list">${data.size
+  return `<div class="yk-packs" role="list">${data.size
     .map(
       (b) => `<div class="bar${b.me ? ' me' : ''}" role="listitem">
   <div class="bar-label">${esc(b.name)}</div>
@@ -285,90 +289,92 @@ const jsonForScript = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
 // ------------------------------------------------------------ pages
 const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (all, k) => (k in vars ? vars[k] : all));
 const sizeKb = kb(data.sizeWhole);
-const ART = { report: art.spotReport, vault: art.spotVault, types: art.spotTypes, runtimes: art.spotRuntimes, cta: art.ctaScene };
 
 // Theme tokens: [name, light, dark]. Each becomes a color-mix driven by
 // Monsoon's --mode, so data-theme and prefers-color-scheme both switch it.
 const THEME = [
-  ['background', '#fbf7ef', '#0a0f1e'],
-  ['foreground', '#17203a', '#eef1fa'],
-  ['muted-foreground', '#596178', '#a3abc2'],
-  ['surface', '#ffffff', '#111833'],
-  ['card', 'rgb(255 255 255 / .78)', 'rgb(22 30 58 / .62)'],
-  ['card-solid', '#ffffff', '#111833'],
-  ['card-hi', 'rgb(255 255 255 / .9)', 'rgb(255 255 255 / .06)'],
-  ['glass', 'rgb(255 255 255 / .62)', 'rgb(255 255 255 / .05)'],
-  ['chip', 'rgb(23 32 58 / .06)', 'rgb(255 255 255 / .07)'],
-  ['line', 'rgb(23 32 58 / .1)', 'rgb(255 255 255 / .09)'],
-  ['line-strong', 'rgb(23 32 58 / .2)', 'rgb(255 255 255 / .18)'],
-  ['popover', 'rgb(255 255 255 / .94)', 'rgb(18 26 51 / .94)'],
-  ['shadow', 'rgb(90 60 20 / .38)', 'rgb(0 0 0 / .75)'],
-  ['band', '#f4ecdd', '#0e1429'],
-  ['dot', 'rgb(23 32 58 / .12)', 'rgb(255 255 255 / .08)'],
-  ['eyebrow', '#8f4d0c', '#f4c56a'],
-  ['amber', '#f4a52c', '#f4b740'],
-  ['ember', '#d4521c', '#ff8a52'],
-  ['ring', '#c2410c', '#f4b740'],
-  ['primary', '#c2410c', '#f4b740'],
-  ['ink', '#17203a', '#f5e6c8'],
-  ['ink-fg', '#fbf7ef', '#17203a'],
-  ['win', '#fffdf8', '#0c1327'],
-  ['win-bar', '#f6efe2', '#111a33'],
-  ['win-line', 'rgb(23 32 58 / .1)', 'rgb(255 255 255 / .08)'],
-  ['win-fg', '#26304a', '#dce1f2'],
-  ['win-muted', '#7d8294', '#7a84a3'],
-  ['tk-k', '#b4317a', '#ff8ac2'],
-  ['tk-s', '#1d7a4f', '#8be0b0'],
-  ['tk-n', '#a8500a', '#ffc76b'],
-  ['tk-p', '#2756c5', '#94b8ff'],
-  ['tk-f', '#7a3ae6', '#c9adff'],
-  ['ok-fg', '#12744b', '#5fe3a6'],
-  ['err-fg', '#b42330', '#ff8f94'],
-  ['hl-1', '#d9480f', '#ffd27a'],
-  ['hl-2', '#b8550b', '#ff9a5a'],
-  ['hl-3', '#7c3aed', '#c4a6ff'],
-  ['au-1', '#ffc978', '#c77a12'],
-  ['au-2', '#b8d0ff', '#5b3fd6'],
-  ['au-3', '#ffcfdc', '#0b8f8a'],
-  ['au-4', '#bff0e0', '#c2410c'],
-  ['beam', 'rgb(255 196 110 / .55)', 'rgb(244 183 64 / .3)'],
-  ['bar-1', '#b4c3ea', '#34457e'],
-  ['bar-2', '#7f95d4', '#5a70c4'],
-  ['cta-bg', '#fde7bf', '#121a36'],
-  ['cta-fg', '#2a1703', '#f5e6c8'],
-  ['art-halo', 'rgb(255 210 130 / .85)', 'rgb(244 183 64 / .3)'],
-  ['art-mtn-far-1', '#c3d2f2', '#2c3766'],
-  ['art-mtn-far-2', '#eaf0fc', '#141b38'],
-  ['art-mtn-near-1', '#a9c79a', '#25335a'],
-  ['art-mtn-near-2', '#e3edd2', '#0f1630'],
-  ['art-snow', '#ffffff', '#e3e9ff'],
-  ['art-hide-1', '#bf8152', '#94603d'],
-  ['art-hide-2', '#935a36', '#6e432a'],
-  ['art-hide-3', '#6c3e24', '#4a2a1a'],
-  ['art-hide-far', '#5a331e', '#371f13'],
-  ['art-hide-hi', '#efc59c', '#c49470'],
+  // ground, ink and signal colors (see site/DESIGN.md)
+  ['background', '#f4efe4', '#0a1220'],
+  ['foreground', '#1d2629', '#eef2f6'],
+  ['muted-foreground', '#57605f', '#a5b2c4'],
+  ['paper', '#fbf8f1', '#111c30'],
+  ['paper-2', '#f4efe4', '#0a1220'],
+  ['band', '#ebe3d2', '#0d1729'],
+  ['glass', 'rgb(251 248 241 / .7)', 'rgb(255 255 255 / .05)'],
+  ['chip', 'rgb(29 38 41 / .07)', 'rgb(255 255 255 / .08)'],
+  ['line', 'rgb(29 38 41 / .12)', 'rgb(238 242 246 / .1)'],
+  ['line-strong', 'rgb(29 38 41 / .3)', 'rgb(238 242 246 / .24)'],
+  ['popover', '#fbf8f1', '#14203a'],
+  ['shadow', 'rgb(60 40 15 / .35)', 'rgb(0 0 0 / .7)'],
+  ['case-shadow', 'rgb(29 38 41 / .14)', 'rgb(0 0 0 / .45)'],
+  ['ochre', '#c8742b', '#ffab4c'],
+  ['rust', '#b23a24', '#ff7a4d'],
+  ['glacier', '#2f7fa3', '#8fd3ee'],
+  ['pine', '#2f5d4a', '#7fc8a0'],
+  ['ring', '#b23a24', '#ffab4c'],
+  ['ink', '#1d2629', '#eef2f6'],
+  ['ink-fg', '#f4efe4', '#0a1220'],
+  // sky and ridges, far to near
+  ['sky-1', '#9fcbe4', '#060c1a'],
+  ['sky-2', '#f3e3c6', '#1a2747'],
+  ['r1', '#b9d3e3', '#23345a'],
+  ['r2', '#8fb2c6', '#1b2a4a'],
+  ['r3', '#5f8a83', '#142039'],
+  ['r4', '#3d5f4f', '#0d172b'],
+  ['snowcap', '#ffffff', '#c9d6ec'],
+  ['pines', '#2a4a3d', '#09111f'],
+  ['trail', '#f1d7a8', '#ffab4c'],
+  ['hero-fg', '#1d2629', '#eef2f6'],
+  ['hero-muted', '#2f3b3c', '#b9c4d6'],
+  ['post-line', 'rgb(244 239 228 / .55)', 'rgb(238 242 246 / .3)'],
+  // textures
+  ['topo-ink', 'rgb(120 90 40 / .09)', 'rgb(143 211 238 / .07)'],
+  ['topo-line', 'rgb(120 90 40 / .22)', 'rgb(143 211 238 / .16)'],
+  ['rope-1', '#8fb2c6', '#2c4170'],
+  ['rope-2', '#5f8a83', '#4a6aa0'],
+  ['foot-bg', '#1d2629', '#060c18'],
+  ['foot-fg', '#f4efe4', '#eef2f6'],
+  ['foot-muted', '#b8b2a4', '#8d9ab0'],
+  ['foot-topo', 'rgb(244 239 228 / .08)', 'rgb(143 211 238 / .07)'],
+  // map cases (code)
+  ['win', '#fbf8f1', '#0d1729'],
+  ['win-bar', '#efe7d6', '#111d33'],
+  ['win-fg', '#26302f', '#dfe6ef'],
+  ['win-muted', '#7c7f76', '#7d8ba3'],
+  ['tk-k', '#9c2f52', '#ff9fb4'],
+  ['tk-s', '#2f6b4f', '#9be0b6'],
+  ['tk-n', '#a4561a', '#ffc27a'],
+  ['tk-p', '#1f6a8c', '#8fd3ee'],
+  ['tk-f', '#6a3f8f', '#cdb2ff'],
+  ['ok-fg', '#2f6b4f', '#7fc8a0'],
+  ['err-fg', '#b23a24', '#ff8a6a'],
+  ['hl-1', '#b23a24', '#ffab4c'],
+  ['hl-2', '#a4561a', '#ff7a4d'],
+  ['hl-3', '#6a3f8f', '#cdb2ff'],
+  // the yak
+  ['art-hide-1', '#bf8152', '#8f5c3c'],
+  ['art-hide-2', '#935a36', '#6a4029'],
+  ['art-hide-3', '#6c3e24', '#472819'],
+  ['art-hide-far', '#5a331e', '#341d12'],
+  ['art-hide-hi', '#efc59c', '#b88a66'],
   ['art-hoof', '#3a2a22', '#1d140f'],
-  ['art-horn-1', '#e6d2a8', '#cdb88f'],
-  ['art-horn-2', '#fff8e8', '#f5e6c8'],
-  ['art-crate-1', '#ffd27a', '#f4b740'],
-  ['art-crate-2', '#e9982c', '#c8841d'],
-  ['art-crate-top', 'rgb(255 243 210 / .6)', 'rgb(255 240 201 / .28)'],
-  ['art-crate-line', '#b8741e', '#8f5a12'],
-  ['art-crate-edge', '#86500f', '#6b420c'],
-  ['art-tag', '#fffaf0', '#f5e6c8'],
+  ['art-horn-1', '#e6d2a8', '#c9b48b'],
+  ['art-horn-2', '#fff8e8', '#efe2c4'],
+  ['art-crate-1', '#f0b25e', '#e0973c'],
+  ['art-crate-2', '#c8742b', '#a85a20'],
+  ['art-crate-top', 'rgb(255 243 210 / .6)', 'rgb(255 240 201 / .25)'],
+  ['art-crate-line', '#9c5a1e', '#7a4514'],
+  ['art-crate-edge', '#6e3d12', '#5a320c'],
+  ['art-tag', '#fffaf0', '#efe2c4'],
   ['art-rope', '#7b5a3a', '#c9a77a'],
-  ['art-blanket-1', '#2563eb', '#4f46e5'],
-  ['art-blanket-2', '#14b8a6', '#0ea5a0'],
+  ['art-blanket-1', '#b23a24', '#c4472c'],
+  ['art-blanket-2', '#2f7fa3', '#2a6c8c'],
   ['art-stripe', '#fff4d6', '#f5e6c8'],
   ['art-muzzle', '#dcab84', '#a37552'],
   ['art-nostril', '#5a3420', '#2e1a10'],
-  ['art-shadow', 'rgb(90 60 20 / .35)', 'rgb(0 0 0 / .55)'],
-  ['art-sun', '#ffb347', '#f4b740'],
-  ['art-spark', '#f08c00', '#ffe2a0'],
-  ['art-vault-1', '#2b3a67', '#1d274e'],
-  ['art-vault-2', '#3e5089', '#2c3b6b'],
 ];
 const themeVars = THEME.map(([name, light, dark]) => `  --${name}: color-mix(in oklab, ${dark} calc(var(--mode) * 100%), ${light});`).join('\n');
+const topoUrl = 'data:image/svg+xml,' + encodeURIComponent(art.topoTexture()).replace(/'/g, '%27');
 const link = (href, label) => `<a href="${href}">${label}</a>`;
 
 for (const lang of LANGS) {
@@ -419,8 +425,9 @@ for (const lang of LANGS) {
     image: `${SITE}og.png`,
   }, faqLd]);
   const runtimeStrings = {};
-  for (const k of ['presetValid', 'presetMissing', 'presetInvalid', 'presetProd', 'tabResult', 'tabError', 'tabType', 'statusOk', 'statusErr', 'statusErrOne', 'errorNone', 'fromDefault', 'fromDevDefault', 'fromOptional'])
+  for (const k of ['presetValid', 'presetMissing', 'presetInvalid', 'presetProd', 'tabResult', 'tabError', 'tabType', 'statusOk', 'statusErr', 'statusErrOne', 'errorNone', 'fromDefault', 'fromDevDefault', 'fromOptional', 'cpOk', 'cpMissing', 'cpInvalid', 'cpNoteOk', 'cpNoteDefault', 'cpPick'])
     runtimeStrings[k] = t[k];
+  runtimeStrings.trail = art.TRAIL_POINTS;
 
   let html = template
     .replace(/\{\{t:(\w+)\}\}/g, (_, k) => {
@@ -435,9 +442,9 @@ for (const lang of LANGS) {
       if (!CODE[k]) throw new Error(`unknown code ${k}`);
       return codeBlock(CODE[k], 'js');
     })
-    .replace(/\{\{art:(\w+)\}\}/g, (_, k) => {
-      if (!ART[k]) throw new Error(`unknown art ${k}`);
-      return ART[k]();
+    .replace(/\{\{patch:(\w+)\}\}/g, (_, k) => {
+      if (!['circle', 'shield', 'hex'].includes(k)) throw new Error(`unknown patch ${k}`);
+      return art.patch(k);
     });
   const vars = {
     htmlLang: lang.html,
@@ -451,13 +458,17 @@ for (const lang of LANGS) {
     isRoot: lang.code === 'en' ? 'true' : 'false',
     jsonld,
     themeVars,
-    heroArt: art.heroYak(),
+    heroLayers: art.heroLayers(),
+    yakFigure: art.yakFigure(t.yakAlt),
+    trailMap: art.trailMap(),
+    summitScene: art.summitScene(),
+    topoUrl,
     sizeKb,
     testCount: String(data.tests),
     version: pkg.version,
     miniReport: reportBlock(miniText),
     miniReportFull: reportBlock(realError),
-    benchBars: benchBars(t, lang.code),
+    benchPeaks: benchPeaks(t, lang.code),
     sizeBars: sizeBars(),
     compareTable: compareTable(t),
     faqItems: faqItems(t),
@@ -485,15 +496,20 @@ write(
 <title>${t.notFoundTitle} | envyak</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/envyak/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Figtree:wght@400..700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css" crossorigin="anonymous">
 <style>
-:root { --seed: #c98a2e; }
-body { min-height: 100vh; display: grid; place-items: center; font-family: ui-sans-serif, system-ui, sans-serif; background: radial-gradient(circle at 30% 20%, color-mix(in oklab, #f4b740 25%, transparent), transparent 55%), var(--background); }
+:root { --seed: #c8742b; --paper: color-mix(in oklab, #0a1220 calc(var(--mode) * 100%), #f4efe4); --ink: color-mix(in oklab, #eef2f6 calc(var(--mode) * 100%), #1d2629); }
+body { min-height: 100vh; display: grid; place-items: center; font-family: 'Figtree', ui-sans-serif, system-ui, sans-serif; background: linear-gradient(180deg, color-mix(in oklab, #060c1a calc(var(--mode) * 100%), #9fcbe4), var(--paper) 75%); color: var(--ink); }
 main { text-align: center; padding: 2rem; max-width: 30rem; }
-.code { font: 800 6rem/1 ui-sans-serif, system-ui, sans-serif; letter-spacing: -0.05em; }
+.code { font: 900 7rem/1 'Big Shoulders Display', 'Arial Narrow', sans-serif; letter-spacing: .02em; color: #b23a24; }
+h1 { font-family: 'Big Shoulders Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em; }
 svg { width: min(18rem, 80vw); height: auto; display: block; margin: 0 auto; }
-a { display: inline-block; margin-top: 1.5rem; padding: .75rem 1.2rem; border-radius: 12px; background: #172036; color: #f5e6c8; text-decoration: none; font-weight: 600; }
-a:focus-visible { outline: 2px solid #f4b740; outline-offset: 3px; }
+a { display: inline-block; margin-top: 1.5rem; padding: .8rem 1.3rem; border: 2px solid #1f1206; border-radius: 4px; background: #c8742b; color: #1f1206; text-decoration: none; font: 800 1.1rem 'Big Shoulders Display', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .08em; }
+a:focus-visible { outline: 2px solid #b23a24; outline-offset: 3px; }
+:root { color-scheme: only light !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: only dark !important; } }
+:root[data-theme="light"] { color-scheme: only light !important; }
 </style>
 </head>
 <body class="bg-background text-foreground">
