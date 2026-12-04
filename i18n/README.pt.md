@@ -1,16 +1,16 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-  <img alt="envyak: variáveis de ambiente tipadas, todos os erros de uma vez" src="assets/banner-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/banner-dark.svg">
+  <img alt="envyak: variáveis de ambiente tipadas, todos os erros de uma vez" src="../assets/banner-light.svg" width="100%">
 </picture>
 
-[English](README.md) | **Português** | [Español](README.es.md) | [日本語](README.ja.md)
+[English](../README.md) | **Português** | [Español](README.es.md) | [日本語](README.ja.md)
 
 [![npm](https://img.shields.io/npm/v/envyak?color=f4a52c)](https://www.npmjs.com/package/envyak)
 [![CI](https://github.com/kwy404/envyak/actions/workflows/ci.yml/badge.svg)](https://github.com/kwy404/envyak/actions/workflows/ci.yml)
-[![types](https://img.shields.io/badge/types-included-2756c5)](index.d.ts)
-[![dependencies](https://img.shields.io/badge/dependencies-0-1d7a4f)](package.json)
+[![types](https://img.shields.io/badge/types-included-2756c5)](../index.d.ts)
+[![dependencies](https://img.shields.io/badge/dependencies-0-1d7a4f)](../package.json)
 [![size](https://img.shields.io/badge/min%2Bgzip-2.6%20kB-f4a52c)](#tamanho)
-[![license](https://img.shields.io/badge/license-MIT-17203a)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT-17203a)](../LICENSE)
 
 **O envyak valida e converte variáveis de ambiente no Node.js, Bun, Deno e runtimes de borda, com tipos exatos de TypeScript e zero dependências.** Você descreve cada variável uma única vez; o envyak transforma as strings de `process.env` em números, booleanos, URLs, listas, JSON e datas de verdade, mostra todas as variáveis ausentes ou inválidas num único `EnvError` e nunca imprime o valor de um segredo.
 
@@ -191,4 +191,4 @@ A página em `docs/` é gerada por `scripts/build-site.mjs`, que embute o `src/i
 
 ## Licença
 
-[MIT](LICENSE), 2026 Alexandre Kohler.
+[MIT](../LICENSE), 2026 Alexandre Kohler.

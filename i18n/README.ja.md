@@ -1,16 +1,16 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.svg">
-  <img alt="envyak: 型付きの環境変数、エラーはまとめて一度に" src="assets/banner-light.svg" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="../assets/banner-dark.svg">
+  <img alt="envyak: 型付きの環境変数、エラーはまとめて一度に" src="../assets/banner-light.svg" width="100%">
 </picture>
 
-[English](README.md) | [Português](README.pt.md) | [Español](README.es.md) | **日本語**
+[English](../README.md) | [Português](README.pt.md) | [Español](README.es.md) | **日本語**
 
 [![npm](https://img.shields.io/npm/v/envyak?color=f4a52c)](https://www.npmjs.com/package/envyak)
 [![CI](https://github.com/kwy404/envyak/actions/workflows/ci.yml/badge.svg)](https://github.com/kwy404/envyak/actions/workflows/ci.yml)
-[![types](https://img.shields.io/badge/types-included-2756c5)](index.d.ts)
-[![dependencies](https://img.shields.io/badge/dependencies-0-1d7a4f)](package.json)
+[![types](https://img.shields.io/badge/types-included-2756c5)](../index.d.ts)
+[![dependencies](https://img.shields.io/badge/dependencies-0-1d7a4f)](../package.json)
 [![size](https://img.shields.io/badge/min%2Bgzip-2.6%20kB-f4a52c)](#サイズ)
-[![license](https://img.shields.io/badge/license-MIT-17203a)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT-17203a)](../LICENSE)
 
 **envyak は Node.js、Bun、Deno、エッジランタイムで環境変数を検証して変換するライブラリです。TypeScript の型を正確に推論し、依存パッケージはありません。** 変数を一度記述するだけで、`process.env` の文字列を本物の数値、真偽値、URL、リスト、JSON、日付に変換します。欠けている変数や不正な変数はひとつの `EnvError` にまとめて報告し、シークレットの値を表示することはありません。
 
@@ -191,4 +191,4 @@ custom で包んでください: `custom((raw) => schema.parse(raw))`。すべ�
 
 ## ライセンス
 
-[MIT](LICENSE)、2026 Alexandre Kohler。
+[MIT](../LICENSE)、2026 Alexandre Kohler。

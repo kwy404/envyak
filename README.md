@@ -3,7 +3,7 @@
   <img alt="envyak: typed environment variables, every error at once" src="assets/banner-light.svg" width="100%">
 </picture>
 
-**English** | [Português](README.pt.md) | [Español](README.es.md) | [日本語](README.ja.md)
+**English** | [Português](i18n/README.pt.md) | [Español](i18n/README.es.md) | [日本語](i18n/README.ja.md)
 
 [![npm](https://img.shields.io/npm/v/envyak?color=f4a52c)](https://www.npmjs.com/package/envyak)
 [![CI](https://github.com/kwy404/envyak/actions/workflows/ci.yml/badge.svg)](https://github.com/kwy404/envyak/actions/workflows/ci.yml)
