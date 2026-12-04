@@ -1,0 +1,2242 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validar variables de entorno en TypeScript | envyak</title>
+<meta name="description" content="Valida y convierte variables de entorno en Node, Bun, Deno y edge, con tipos exactos de TypeScript, todos los errores a la vez y secretos ocultos.">
+<link rel="canonical" href="https://kwy404.github.io/envyak/es/">
+<link rel="alternate" hreflang="en" href="https://kwy404.github.io/envyak/">
+<link rel="alternate" hreflang="pt-BR" href="https://kwy404.github.io/envyak/pt/">
+<link rel="alternate" hreflang="es" href="https://kwy404.github.io/envyak/es/">
+<link rel="alternate" hreflang="ja" href="https://kwy404.github.io/envyak/ja/">
+<link rel="alternate" hreflang="x-default" href="https://kwy404.github.io/envyak/">
+<meta name="theme-color" content="#0a0f1e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbf7ef" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="envyak">
+<meta property="og:title" content="envyak: variables de entorno tipadas">
+<meta property="og:description" content="Valida y convierte variables de entorno en Node, Bun, Deno y edge, con tipos exactos de TypeScript, todos los errores a la vez y secretos ocultos.">
+<meta property="og:url" content="https://kwy404.github.io/envyak/es/">
+<meta property="og:image" content="https://kwy404.github.io/envyak/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="envyak: variables de entorno tipadas">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="envyak: variables de entorno tipadas">
+<meta name="twitter:description" content="Valida y convierte variables de entorno en Node, Bun, Deno y edge, con tipos exactos de TypeScript, todos los errores a la vez y secretos ocultos.">
+<meta name="twitter:image" content="https://kwy404.github.io/envyak/og.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<script>
+  // Before first paint: the saved theme (Monsoon reads data-theme on <html>),
+  // and on the English root a one time redirect to the browser language.
+  (function () {
+    var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    var theme = get('envyak-theme');
+    if (theme === 'dark' || theme === 'light') document.documentElement.setAttribute('data-theme', theme);
+    if (false && !get('envyak-lang')) {
+      var nav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+      var code = nav.slice(0, 2).toLowerCase();
+      if (code === 'pt' || code === 'es' || code === 'ja') {
+        try { localStorage.setItem('envyak-lang', code); } catch (e) {}
+        location.replace(code + '/' + location.hash);
+      }
+    }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer data-manual data-no-styles crossorigin="anonymous"></script>
+<script type="application/ld+json">[{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"envyak","description":"Valida y convierte variables de entorno en Node, Bun, Deno y edge, con tipos exactos de TypeScript, todos los errores a la vez y secretos ocultos.","codeRepository":"https://github.com/kwy404/envyak","programmingLanguage":["JavaScript","TypeScript"],"runtimePlatform":["Node.js","Bun","Deno"],"license":"https://opensource.org/licenses/MIT","version":"0.1.0","url":"https://kwy404.github.io/envyak/es/","inLanguage":"es","author":{"@type":"Person","name":"Alexandre Kohler","url":"https://github.com/kwy404"},"image":"https://kwy404.github.io/envyak/og.png"},{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"es","mainEntity":[{"@type":"Question","name":"¿envyak carga mi archivo .env?","acceptedAnswer":{"@type":"Answer","text":"No. Cargar archivos es otra tarea: usa node --env-file=.env, Bun y Deno ya leen el .env por su cuenta, o usa el cargador que prefieras. envyak valida lo que termine en la fuente."}},{"@type":"Question","name":"¿Por qué un valor vacío cuenta como ausente?","acceptedAnswer":{"@type":"Answer","text":"Una línea como PORT= en un archivo .env casi siempre significa sin definir. Tratarla como ausente permite que se aplique el default. Si una cadena vacía es un valor válido, usa str({ default: '' })."}},{"@type":"Question","name":"¿Qué oculta exactamente secret?","acceptedAnswer":{"@type":"Answer","text":"El valor nunca aparece en los mensajes ni en los issues de EnvError, y toString, toJSON, JSON.stringify y util.inspect muestran [secret]. Leer config.API_KEY sigue dando a tu código el valor real."}},{"@type":"Question","name":"¿Cómo se lee una fecha sin zona horaria?","acceptedAnswer":{"@type":"Answer","text":"Igual que en JavaScript: 2024-05-01 es medianoche en UTC, 2024-05-01T12:00 es hora local y cualquier valor con Z o con desfase es exacto. Las fechas imposibles, como el 30 de febrero, se rechazan."}},{"@type":"Question","name":"¿Puedo usar esquemas de zod o valibot?","acceptedAnswer":{"@type":"Answer","text":"Envuélvelos con custom: custom((raw) => schema.parse(raw)). Si todo tu proyecto ya usa zod, quizá te convengan más @t3-oss/env-core o znv."}},{"@type":"Question","name":"¿Por qué está congelado?","acceptedAnswer":{"@type":"Answer","text":"La configuración no debería cambiar después del arranque. Congelarla convierte una escritura accidental en un TypeError en modo estricto, y los tipos marcan todas las propiedades como readonly."}}]}]</script>
+<style>
+/* Every color below mixes a light and a dark value by Monsoon's --mode (0 or 1).
+   Monsoon sets --mode from prefers-color-scheme or from data-theme on <html>,
+   so the theme switch and the system setting drive exactly the same values. */
+:root {
+  --seed: #c98a2e;
+  --background: color-mix(in oklab, #0a0f1e calc(var(--mode) * 100%), #fbf7ef);
+  --foreground: color-mix(in oklab, #eef1fa calc(var(--mode) * 100%), #17203a);
+  --muted-foreground: color-mix(in oklab, #a3abc2 calc(var(--mode) * 100%), #596178);
+  --surface: color-mix(in oklab, #111833 calc(var(--mode) * 100%), #ffffff);
+  --card: color-mix(in oklab, rgb(22 30 58 / .62) calc(var(--mode) * 100%), rgb(255 255 255 / .78));
+  --card-solid: color-mix(in oklab, #111833 calc(var(--mode) * 100%), #ffffff);
+  --card-hi: color-mix(in oklab, rgb(255 255 255 / .06) calc(var(--mode) * 100%), rgb(255 255 255 / .9));
+  --glass: color-mix(in oklab, rgb(255 255 255 / .05) calc(var(--mode) * 100%), rgb(255 255 255 / .62));
+  --chip: color-mix(in oklab, rgb(255 255 255 / .07) calc(var(--mode) * 100%), rgb(23 32 58 / .06));
+  --line: color-mix(in oklab, rgb(255 255 255 / .09) calc(var(--mode) * 100%), rgb(23 32 58 / .1));
+  --line-strong: color-mix(in oklab, rgb(255 255 255 / .18) calc(var(--mode) * 100%), rgb(23 32 58 / .2));
+  --popover: color-mix(in oklab, rgb(18 26 51 / .94) calc(var(--mode) * 100%), rgb(255 255 255 / .94));
+  --shadow: color-mix(in oklab, rgb(0 0 0 / .75) calc(var(--mode) * 100%), rgb(90 60 20 / .38));
+  --band: color-mix(in oklab, #0e1429 calc(var(--mode) * 100%), #f4ecdd);
+  --dot: color-mix(in oklab, rgb(255 255 255 / .08) calc(var(--mode) * 100%), rgb(23 32 58 / .12));
+  --eyebrow: color-mix(in oklab, #f4c56a calc(var(--mode) * 100%), #8f4d0c);
+  --amber: color-mix(in oklab, #f4b740 calc(var(--mode) * 100%), #f4a52c);
+  --ember: color-mix(in oklab, #ff8a52 calc(var(--mode) * 100%), #d4521c);
+  --ring: color-mix(in oklab, #f4b740 calc(var(--mode) * 100%), #c2410c);
+  --primary: color-mix(in oklab, #f4b740 calc(var(--mode) * 100%), #c2410c);
+  --ink: color-mix(in oklab, #f5e6c8 calc(var(--mode) * 100%), #17203a);
+  --ink-fg: color-mix(in oklab, #17203a calc(var(--mode) * 100%), #fbf7ef);
+  --win: color-mix(in oklab, #0c1327 calc(var(--mode) * 100%), #fffdf8);
+  --win-bar: color-mix(in oklab, #111a33 calc(var(--mode) * 100%), #f6efe2);
+  --win-line: color-mix(in oklab, rgb(255 255 255 / .08) calc(var(--mode) * 100%), rgb(23 32 58 / .1));
+  --win-fg: color-mix(in oklab, #dce1f2 calc(var(--mode) * 100%), #26304a);
+  --win-muted: color-mix(in oklab, #7a84a3 calc(var(--mode) * 100%), #7d8294);
+  --tk-k: color-mix(in oklab, #ff8ac2 calc(var(--mode) * 100%), #b4317a);
+  --tk-s: color-mix(in oklab, #8be0b0 calc(var(--mode) * 100%), #1d7a4f);
+  --tk-n: color-mix(in oklab, #ffc76b calc(var(--mode) * 100%), #a8500a);
+  --tk-p: color-mix(in oklab, #94b8ff calc(var(--mode) * 100%), #2756c5);
+  --tk-f: color-mix(in oklab, #c9adff calc(var(--mode) * 100%), #7a3ae6);
+  --ok-fg: color-mix(in oklab, #5fe3a6 calc(var(--mode) * 100%), #12744b);
+  --err-fg: color-mix(in oklab, #ff8f94 calc(var(--mode) * 100%), #b42330);
+  --hl-1: color-mix(in oklab, #ffd27a calc(var(--mode) * 100%), #d9480f);
+  --hl-2: color-mix(in oklab, #ff9a5a calc(var(--mode) * 100%), #b8550b);
+  --hl-3: color-mix(in oklab, #c4a6ff calc(var(--mode) * 100%), #7c3aed);
+  --au-1: color-mix(in oklab, #c77a12 calc(var(--mode) * 100%), #ffc978);
+  --au-2: color-mix(in oklab, #5b3fd6 calc(var(--mode) * 100%), #b8d0ff);
+  --au-3: color-mix(in oklab, #0b8f8a calc(var(--mode) * 100%), #ffcfdc);
+  --au-4: color-mix(in oklab, #c2410c calc(var(--mode) * 100%), #bff0e0);
+  --beam: color-mix(in oklab, rgb(244 183 64 / .3) calc(var(--mode) * 100%), rgb(255 196 110 / .55));
+  --bar-1: color-mix(in oklab, #34457e calc(var(--mode) * 100%), #b4c3ea);
+  --bar-2: color-mix(in oklab, #5a70c4 calc(var(--mode) * 100%), #7f95d4);
+  --cta-bg: color-mix(in oklab, #121a36 calc(var(--mode) * 100%), #fde7bf);
+  --cta-fg: color-mix(in oklab, #f5e6c8 calc(var(--mode) * 100%), #2a1703);
+  --art-halo: color-mix(in oklab, rgb(244 183 64 / .3) calc(var(--mode) * 100%), rgb(255 210 130 / .85));
+  --art-mtn-far-1: color-mix(in oklab, #2c3766 calc(var(--mode) * 100%), #c3d2f2);
+  --art-mtn-far-2: color-mix(in oklab, #141b38 calc(var(--mode) * 100%), #eaf0fc);
+  --art-mtn-near-1: color-mix(in oklab, #25335a calc(var(--mode) * 100%), #a9c79a);
+  --art-mtn-near-2: color-mix(in oklab, #0f1630 calc(var(--mode) * 100%), #e3edd2);
+  --art-snow: color-mix(in oklab, #e3e9ff calc(var(--mode) * 100%), #ffffff);
+  --art-hide-1: color-mix(in oklab, #94603d calc(var(--mode) * 100%), #bf8152);
+  --art-hide-2: color-mix(in oklab, #6e432a calc(var(--mode) * 100%), #935a36);
+  --art-hide-3: color-mix(in oklab, #4a2a1a calc(var(--mode) * 100%), #6c3e24);
+  --art-hide-far: color-mix(in oklab, #371f13 calc(var(--mode) * 100%), #5a331e);
+  --art-hide-hi: color-mix(in oklab, #c49470 calc(var(--mode) * 100%), #efc59c);
+  --art-hoof: color-mix(in oklab, #1d140f calc(var(--mode) * 100%), #3a2a22);
+  --art-horn-1: color-mix(in oklab, #cdb88f calc(var(--mode) * 100%), #e6d2a8);
+  --art-horn-2: color-mix(in oklab, #f5e6c8 calc(var(--mode) * 100%), #fff8e8);
+  --art-crate-1: color-mix(in oklab, #f4b740 calc(var(--mode) * 100%), #ffd27a);
+  --art-crate-2: color-mix(in oklab, #c8841d calc(var(--mode) * 100%), #e9982c);
+  --art-crate-top: color-mix(in oklab, rgb(255 240 201 / .28) calc(var(--mode) * 100%), rgb(255 243 210 / .6));
+  --art-crate-line: color-mix(in oklab, #8f5a12 calc(var(--mode) * 100%), #b8741e);
+  --art-crate-edge: color-mix(in oklab, #6b420c calc(var(--mode) * 100%), #86500f);
+  --art-tag: color-mix(in oklab, #f5e6c8 calc(var(--mode) * 100%), #fffaf0);
+  --art-rope: color-mix(in oklab, #c9a77a calc(var(--mode) * 100%), #7b5a3a);
+  --art-blanket-1: color-mix(in oklab, #4f46e5 calc(var(--mode) * 100%), #2563eb);
+  --art-blanket-2: color-mix(in oklab, #0ea5a0 calc(var(--mode) * 100%), #14b8a6);
+  --art-stripe: color-mix(in oklab, #f5e6c8 calc(var(--mode) * 100%), #fff4d6);
+  --art-muzzle: color-mix(in oklab, #a37552 calc(var(--mode) * 100%), #dcab84);
+  --art-nostril: color-mix(in oklab, #2e1a10 calc(var(--mode) * 100%), #5a3420);
+  --art-shadow: color-mix(in oklab, rgb(0 0 0 / .55) calc(var(--mode) * 100%), rgb(90 60 20 / .35));
+  --art-sun: color-mix(in oklab, #f4b740 calc(var(--mode) * 100%), #ffb347);
+  --art-spark: color-mix(in oklab, #ffe2a0 calc(var(--mode) * 100%), #f08c00);
+  --art-vault-1: color-mix(in oklab, #1d274e calc(var(--mode) * 100%), #2b3a67);
+  --art-vault-2: color-mix(in oklab, #2c3b6b calc(var(--mode) * 100%), #3e5089);
+  --aurora-opacity: calc(.5 + .25 * var(--mode));
+  --grain: calc(.28 + .14 * var(--mode));
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  --font-display: 'Bricolage Grotesque', var(--font-sans);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 22px;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+@supports (-moz-appearance: none) { * { scrollbar-color: color-mix(in oklab, var(--foreground) 28%, transparent) transparent; scrollbar-width: thin; } }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--foreground) 22%, transparent); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in oklab, var(--foreground) 40%, transparent); }
+::selection { background: color-mix(in oklab, var(--amber) 45%, transparent); }
+html, body { background: var(--background); color: var(--foreground); }
+body { font-family: var(--font-sans); overflow-x: clip; transition: background-color .35s, color .35s; }
+h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.025em; text-wrap: balance; }
+:lang(ja) h1, :lang(ja) h2, :lang(ja) h3 { word-break: auto-phrase; line-break: strict; letter-spacing: 0; }
+code, pre, kbd { font-family: var(--font-mono); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 100; padding: .6rem 1rem; border-radius: 10px; background: var(--ink); color: var(--ink-fg); transition: top .2s; }
+.skip:focus { top: 1rem; }
+.gf { width: 1.15em; height: 1.15em; flex: none; display: inline-block; vertical-align: -0.2em; }
+.wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.25rem; }
+@media (min-width: 768px) { .wrap { padding-inline: 2rem; } }
+.cols { display: grid; gap: 1.25rem; }
+@media (min-width: 768px) { .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .cols-2-lg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .compat { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 640px) and (max-width: 1023px) { .compat { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cols > *, .play > *, .bento > *, .hero-layout > * { min-width: 0; }
+.mt-s { margin-top: 1.25rem; } .mt-m { margin-top: 2rem; } .mt-l { margin-top: 3rem; } .mt-xl { margin-top: 4.5rem; }
+
+/* --- header ------------------------------------------------------------ */
+.topbar { position: sticky; top: 0; z-index: 50; transition: background .3s, box-shadow .3s, border-color .3s; border-bottom: 1px solid transparent; }
+.topbar.scrolled { backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); background: color-mix(in oklab, var(--background) 72%, transparent); border-color: var(--line); box-shadow: 0 10px 30px -22px var(--shadow); }
+.topbar-inner { display: flex; align-items: center; gap: .75rem; height: 4.5rem; transition: height .3s; }
+.topbar.scrolled .topbar-inner { height: 3.6rem; }
+.brand { display: inline-flex; align-items: center; gap: .6rem; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; text-decoration: none; letter-spacing: -0.03em; color: var(--foreground); }
+.brand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 6px 16px -8px var(--shadow); transition: transform .3s; }
+.brand:hover img { transform: rotate(-8deg) scale(1.06); }
+.nav { display: none; gap: .15rem; margin-left: 1rem; padding: .25rem; border-radius: 14px; border: 1px solid var(--line); background: var(--glass); }
+.nav a { padding: .4rem .8rem; border-radius: 10px; text-decoration: none; font-size: .9rem; color: var(--muted-foreground); transition: color .2s, background .2s; }
+.nav a:hover { color: var(--foreground); background: var(--chip); }
+@media (min-width: 980px) { .nav { display: flex; } }
+.tools { margin-left: auto; display: flex; align-items: center; gap: .45rem; }
+.icon-btn { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 12px; border: 1px solid var(--line); background: var(--glass); color: var(--foreground); text-decoration: none; transition: transform .2s, background .2s; }
+.icon-btn:hover { background: var(--chip); transform: translateY(-1px); }
+.switch { appearance: none; border: 1px solid var(--line); background: var(--glass); color: var(--foreground); border-radius: 999px; width: 4.4rem; height: 2.5rem; padding: 0; cursor: pointer; position: relative; flex: none; }
+.switch .track-ic { position: absolute; top: 50%; transform: translateY(-50%); opacity: .5; display: grid; }
+.switch .track-ic.s { left: .7rem; } .switch .track-ic.m { right: .7rem; }
+.switch .track-ic .gf { width: .9rem; height: .9rem; }
+.switch .knob { position: absolute; top: .22rem; left: .25rem; width: 1.95rem; height: 1.95rem; border-radius: 50%; background: linear-gradient(145deg, #ffd27a, #f4a52c); color: #3b2405; display: grid; place-items: center; transition: transform .35s cubic-bezier(.3,1.3,.6,1), background .3s; box-shadow: 0 4px 12px -4px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .6); }
+.switch[aria-checked="true"] .knob { transform: translateX(1.9rem); background: linear-gradient(145deg, #eef0ff, #9aa7ff); color: #1b2150; }
+.switch .knob .gf { width: 1rem; height: 1rem; }
+.lang { position: relative; }
+.lang-button { appearance: none; display: inline-flex; align-items: center; gap: .4rem; height: 2.5rem; padding: 0 .7rem; border-radius: 12px; border: 1px solid var(--line); background: var(--glass); color: var(--foreground); cursor: pointer; font: 500 .88rem var(--font-sans); }
+.lang-button:hover { background: var(--chip); }
+.lang-button .chev { display: grid; transition: transform .2s; }
+.lang-button[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.lang-list { position: absolute; right: 0; top: calc(100% + .5rem); min-width: 12.5rem; margin: 0; padding: .4rem; list-style: none; border-radius: 16px; border: 1px solid var(--line); background: var(--popover); backdrop-filter: blur(20px); box-shadow: 0 24px 60px -20px var(--shadow); z-index: 60; }
+.lang-list:focus { outline: none; }
+.lang-list:focus-visible { outline: 2px solid var(--ring); }
+.lang-list li { display: flex; align-items: center; gap: .75rem; padding: .55rem .75rem; border-radius: 10px; cursor: pointer; font-size: .92rem; }
+.lang-list li.active { background: var(--chip); }
+.lang-list li small { color: var(--muted-foreground); font-family: var(--font-mono); font-size: .7rem; text-transform: uppercase; margin-left: auto; }
+.lang-list li[aria-selected="true"]::after { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: var(--amber); }
+
+/* --- shared pieces ------------------------------------------------------- */
+.eyebrow { display: inline-flex; align-items: center; gap: .55rem; padding: .3rem .8rem .3rem .3rem; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--eyebrow); font-weight: 600; }
+.eyebrow .tile { width: 1.6rem; height: 1.6rem; border-radius: 50%; }
+.eyebrow .tile .gf { width: .85rem; height: .85rem; }
+.h2 { font-size: clamp(2.1rem, 4.6vw, 3.4rem); line-height: 1.03; font-weight: 800; margin: 1.1rem 0 1rem; }
+:lang(ja) .h2 { font-size: clamp(1.8rem, 3.8vw, 2.8rem); line-height: 1.2; }
+.lead { font-size: clamp(1.03rem, 1.5vw, 1.18rem); line-height: 1.65; color: var(--muted-foreground); max-width: 42rem; text-wrap: pretty; }
+.section { padding: clamp(4.5rem, 9vw, 8rem) 0; position: relative; }
+.band { background: var(--band); border-block: 1px solid var(--line); }
+.band-grid { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(var(--dot) 1px, transparent 1.3px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); }
+.band > .wrap { position: relative; }
+.section-head { max-width: 46rem; }
+.center { text-align: center; margin-inline: auto; }
+
+/* icon tiles: gradient chip with inner glow */
+.tile { --t1: #ffc35c; --t2: #e5772a; display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 14px; color: #fff; background: radial-gradient(120% 120% at 28% 12%, color-mix(in oklab, white 38%, var(--t1)), var(--t1) 45%, var(--t2)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), inset 0 -10px 18px -10px rgb(0 0 0 / .3), 0 10px 24px -12px var(--t2); transition: transform .4s cubic-bezier(.3,1.4,.6,1); flex: none; }
+.tile .gf { width: 1.35rem; height: 1.35rem; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .25)); }
+.tile.teal { --t1: #2dd4bf; --t2: #0f8f86; }
+.tile.violet { --t1: #a78bfa; --t2: #6d4ae0; }
+.tile.sky { --t1: #60a5fa; --t2: #2563eb; }
+.tile.rose { --t1: #fb7185; --t2: #d9344f; }
+.tile.lime { --t1: #8bd33a; --t2: #3f8a12; }
+.tile.slate { --t1: #94a3b8; --t2: #475569; }
+.card:hover .tile { transform: translateY(-3px) rotate(-6deg) scale(1.06); }
+
+.card { position: relative; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); padding: 1.7rem; overflow: hidden; transition: transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s, border-color .4s; box-shadow: 0 1px 0 var(--card-hi) inset, 0 20px 40px -32px var(--shadow); }
+.card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklab, var(--amber) 12%, transparent), transparent 45%); opacity: 0; transition: opacity .4s; }
+.card:hover { transform: translateY(-4px); box-shadow: 0 1px 0 var(--card-hi) inset, 0 34px 60px -34px var(--shadow); border-color: color-mix(in oklab, var(--amber) 40%, var(--line)); }
+.card:hover::after { opacity: 1; }
+.card h3 { font-size: 1.22rem; font-weight: 700; margin: 1.1rem 0 .5rem; }
+.card p { color: var(--muted-foreground); line-height: 1.62; font-size: .97rem; }
+.card.static:hover { transform: none; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; padding: .9rem 1.35rem; border-radius: 14px; font-weight: 600; font-size: 1rem; text-decoration: none; border: 1px solid transparent; transition: transform .2s, box-shadow .2s, background .2s; cursor: pointer; }
+.btn:hover { transform: translateY(-2px); }
+.btn-amber { background: linear-gradient(135deg, #ffd27a, #f4a52c 55%, #e5772a); color: #2a1703; box-shadow: 0 14px 34px -14px #e5772a, inset 0 1px 0 rgb(255 255 255 / .6); }
+.btn-amber:hover { box-shadow: 0 20px 44px -14px #e5772a, inset 0 1px 0 rgb(255 255 255 / .6); }
+.btn-glass { border-color: var(--line-strong); background: var(--glass); backdrop-filter: blur(10px); color: var(--foreground); }
+.btn-glass:hover { background: var(--chip); }
+
+/* code windows */
+.win { border-radius: 18px; border: 1px solid var(--win-line); background: var(--win); box-shadow: 0 30px 60px -34px var(--shadow), 0 1px 0 var(--card-hi) inset; overflow: hidden; color: var(--win-fg); }
+.win-bar { display: flex; align-items: center; gap: .45rem; padding: .7rem .95rem; border-bottom: 1px solid var(--win-line); background: var(--win-bar); font-size: .78rem; color: var(--win-muted); }
+.win-bar i { width: .7rem; height: .7rem; border-radius: 50%; background: #ff6b5f; flex: none; }
+.win-bar i:nth-child(2) { background: #febc2e; } .win-bar i:nth-child(3) { background: #28c840; }
+.win-title { margin-left: .5rem; font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.win-tab { margin-left: .6rem; padding: .2rem .65rem; border-radius: 7px; background: var(--win); border: 1px solid var(--win-line); font-family: var(--font-mono); color: var(--win-fg); }
+.win-body { display: grid; grid-template-columns: auto minmax(0, 1fr); font-family: var(--font-mono); font-size: .82rem; line-height: 1.75; }
+.win-gutter { margin: 0; padding: 1rem .55rem 1rem .9rem; text-align: right; color: var(--win-muted); opacity: .55; user-select: none; border-right: 1px solid var(--win-line); background: none; }
+.win pre.code, .out pre.code { margin: 0; padding: 1rem 1.15rem; overflow: auto; tab-size: 2; background: none; color: var(--win-fg); }
+.tk-k { color: var(--tk-k); } .tk-s { color: var(--tk-s); } .tk-n { color: var(--tk-n); } .tk-p { color: var(--tk-p); } .tk-f { color: var(--tk-f); } .tk-c { color: var(--win-muted); font-style: italic; } .tk-o { color: var(--win-muted); }
+.tk-key { color: var(--tk-p); font-weight: 600; } .tk-bad { color: var(--err-fg); } .tk-fix { color: var(--tk-s); }
+
+/* tabs */
+.ytablist { display: inline-flex; gap: .25rem; padding: .3rem; border-radius: 14px; background: var(--chip); border: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.ytablist::-webkit-scrollbar { display: none; }
+.ytab { appearance: none; border: 0; background: transparent; color: var(--muted-foreground); padding: .5rem .9rem; border-radius: 10px; font: 500 .86rem var(--font-sans); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: .45rem; transition: background .2s, color .2s; }
+.ytab:hover { color: var(--foreground); }
+.ytab[aria-selected="true"] { background: var(--card-solid); color: var(--foreground); box-shadow: 0 2px 10px -3px var(--shadow); }
+.ytab .count { display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; border-radius: 99px; background: #e5484d; color: #fff; font-size: .7rem; font-weight: 700; }
+
+/* reveal */
+[data-reveal] { opacity: 0; transform: translateY(26px); transition: opacity .9s cubic-bezier(.2,.8,.2,1), transform .9s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--i, 0) * 80ms); }
+[data-reveal].is-in { opacity: 1; transform: none; }
+
+/* --- hero ---------------------------------------------------------------- */
+.hero { position: relative; isolation: isolate; overflow: hidden; margin-top: -4.5rem; padding: calc(4.5rem + clamp(2.5rem, 6vw, 5rem)) 0 clamp(3.5rem, 7vw, 6rem); }
+.aurora { position: absolute; inset: -30% -20% -10%; z-index: -3; filter: blur(70px) saturate(1.3); opacity: var(--aurora-opacity); pointer-events: none; }
+.aurora i { position: absolute; border-radius: 50%; animation: drift 24s ease-in-out infinite alternate; }
+.aurora i:nth-child(1) { width: 52vw; height: 52vw; left: -4%; top: 4%; background: radial-gradient(circle, var(--au-1) 0%, transparent 62%); }
+.aurora i:nth-child(2) { width: 46vw; height: 46vw; right: -6%; top: -8%; background: radial-gradient(circle, var(--au-2) 0%, transparent 62%); animation-duration: 28s; animation-delay: -7s; }
+.aurora i:nth-child(3) { width: 40vw; height: 40vw; left: 32%; top: 34%; background: radial-gradient(circle, var(--au-3) 0%, transparent 60%); animation-duration: 32s; animation-delay: -12s; }
+.aurora i:nth-child(4) { width: 34vw; height: 34vw; right: 10%; bottom: -6%; background: radial-gradient(circle, var(--au-4) 0%, transparent 60%); animation-duration: 26s; animation-delay: -3s; }
+@keyframes drift { 0% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(7vw,-5vh,0) scale(1.15); } 100% { transform: translate3d(-6vw,6vh,0) scale(.92); } }
+.grain { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain); mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.hero-lines { position: absolute; inset: 0; z-index: -2; pointer-events: none; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 10%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 10%, transparent 75%); }
+.hero-layout { display: grid; gap: 3.5rem; align-items: center; }
+@media (min-width: 1080px) { .hero-layout { grid-template-columns: 1.05fr 1fr; gap: 2.5rem; } }
+.pill { display: inline-flex; align-items: center; gap: .55rem; padding: .35rem .95rem .35rem .4rem; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--glass); backdrop-filter: blur(10px); font-size: .86rem; color: var(--foreground); text-decoration: none; max-width: 100%; }
+.pill .tile { width: 1.7rem; height: 1.7rem; border-radius: 50%; }
+.pill .tile .gf { width: .9rem; height: .9rem; }
+.pill:hover .arrow { transform: translateX(3px); }
+.pill .arrow { display: grid; transition: transform .2s; color: var(--muted-foreground); }
+.hero h1 { font-size: clamp(2.6rem, 5.3vw, 4.6rem); line-height: .96; font-weight: 800; margin: 1.5rem 0 1.4rem; letter-spacing: -0.045em; }
+:lang(ja) .hero h1 { font-size: clamp(2.2rem, 5.4vw, 4.2rem); line-height: 1.12; letter-spacing: -0.01em; }
+.hero h1 .hl { display: block; background: linear-gradient(100deg, var(--hl-1), var(--hl-2) 45%, var(--hl-3)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .08em; }
+.install { display: inline-flex; align-items: center; gap: .9rem; padding: .45rem .45rem .45rem 1.1rem; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--card); backdrop-filter: blur(12px); font-family: var(--font-mono); font-size: .98rem; box-shadow: 0 16px 40px -26px var(--shadow); max-width: 100%; }
+.install .dollar { color: var(--ember); }
+.ycopy { appearance: none; display: inline-flex; align-items: center; gap: .4rem; border: 0; border-radius: 11px; padding: .6rem .85rem; background: var(--ink); color: var(--ink-fg); cursor: pointer; font: 600 .84rem var(--font-sans); transition: background .2s, transform .2s; }
+.ycopy:hover { transform: translateY(-1px); }
+.ycopy.done { background: #1f9d63; color: #fff; }
+.cta-row { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.6rem; }
+.trust { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-top: 1.8rem; color: var(--muted-foreground); font-size: .86rem; }
+.trust span { display: inline-flex; align-items: center; gap: .4rem; }
+.trust .gf { color: var(--ok-fg); }
+
+.stage { position: relative; perspective: 1600px; padding-bottom: 4rem; }
+.beam { position: absolute; left: 50%; top: 40%; width: 110%; aspect-ratio: 1; transform: translate(-50%, -50%); background: conic-gradient(from 200deg, transparent 0deg, var(--beam) 40deg, transparent 90deg, transparent 180deg, var(--beam) 230deg, transparent 280deg); filter: blur(44px); opacity: .75; animation: spin 36s linear infinite; z-index: -1; border-radius: 50%; pointer-events: none; }
+@keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.art-hero { width: 100%; height: auto; display: block; transform: translate3d(var(--px, 0px), var(--py, 0px), 0); transition: transform .6s cubic-bezier(.2,.8,.2,1); filter: drop-shadow(0 30px 40px var(--shadow)); mask-image: radial-gradient(ellipse 75% 80% at 50% 42%, #000 62%, transparent 92%); -webkit-mask-image: radial-gradient(ellipse 75% 80% at 50% 42%, #000 62%, transparent 92%); }
+.hero-win { position: absolute; right: -2%; bottom: 0; width: min(22rem, 64%); transform: perspective(1200px) rotateY(-14deg) rotateX(5deg) translate3d(calc(var(--px, 0px) * -1.6), calc(var(--py, 0px) * -1.6), 0); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.hero-win .win-body { font-size: .72rem; }
+.hero-win pre.code { padding: .8rem .9rem; overflow: hidden; }
+.chip-float { position: absolute; display: inline-flex; align-items: center; gap: .55rem; padding: .5rem .85rem .5rem .5rem; border-radius: 14px; border: 1px solid var(--line); background: var(--popover); backdrop-filter: blur(14px); box-shadow: 0 18px 36px -20px var(--shadow); font: 500 .8rem var(--font-mono); white-space: nowrap; animation: bob 7s ease-in-out infinite; color: var(--foreground); }
+.chip-float .tile { width: 1.75rem; height: 1.75rem; border-radius: 9px; }
+.chip-float .tile .gf { width: .95rem; height: .95rem; }
+.chip-float small { color: var(--muted-foreground); font-family: var(--font-sans); font-size: .78rem; }
+.chip-a { right: 1%; top: 2%; }
+.chip-b { left: -2%; bottom: 14%; animation-delay: -2.5s; }
+.chip-c { left: 4%; top: 6%; animation-delay: -4.5s; }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+
+/* hero art motion */
+.art-hero .a-yak { animation: sway 6s ease-in-out infinite; }
+.art-hero .a-crates { animation: jiggle 3.2s ease-in-out infinite; transform-origin: 330px 200px; }
+.art-hero .a-head { animation: nod 5s ease-in-out infinite; transform-origin: 175px 300px; }
+.art-hero .a-eye-l, .art-hero .a-eye-r { animation: blink 6s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes sway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes jiggle { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-1.4deg); } }
+@keyframes nod { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(3deg); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+.a-spark, .s-spark { fill: var(--art-spark); animation: twinkle 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.a-dust { fill: var(--art-spark); opacity: .5; animation: rise 9s linear infinite; }
+@keyframes rise { from { transform: translateY(20px); opacity: 0; } 30% { opacity: .7; } to { transform: translateY(-40px); opacity: 0; } }
+
+/* art palette classes */
+.a-snow { fill: var(--art-snow); }
+.a-leg { fill: var(--art-hide-3); } .a-leg-far { fill: var(--art-hide-far); } .a-hoof { fill: var(--art-hoof); }
+.a-fur { fill: var(--art-hide-2); } .a-fur-dark { fill: var(--art-hide-3); }
+.a-highlight { fill: var(--art-hide-hi); opacity: .55; }
+.a-tail { stroke: var(--art-hide-2); stroke-width: 9; stroke-linecap: round; } .a-tail-tuft { fill: var(--art-hide-3); }
+.a-blanket-stripe { stroke: var(--art-stripe); stroke-width: 3; stroke-dasharray: 8 6; }
+.a-tassel { stroke: var(--art-stripe); stroke-width: 3; stroke-linecap: round; }
+.a-crate-body { fill: url(#g-crate); } .a-crate-top { fill: var(--art-crate-top); } .a-crate-line { stroke: var(--art-crate-line); stroke-width: 1.6; } .a-crate-edge { stroke: var(--art-crate-edge); stroke-width: 2; }
+.a-nail { fill: var(--art-crate-edge); } .a-tag { fill: var(--art-tag); } .a-tag-hole { fill: var(--art-crate-edge); }
+.a-tag-text { font: 700 10px var(--font-mono); fill: #172036; letter-spacing: .04em; }
+.a-rope { stroke: var(--art-rope); stroke-width: 3; stroke-linecap: round; }
+.a-ear { fill: var(--art-hide-3); } .a-muzzle { fill: var(--art-muzzle); } .a-nostril { fill: var(--art-nostril); }
+.a-smile { stroke: var(--art-nostril); stroke-width: 2.4; stroke-linecap: round; }
+.a-eye { fill: #1b1410; } .a-eye-shine { fill: #fff; } .a-blush { fill: #ff7d6b; opacity: .35; }
+.a-horn-solid { fill: var(--art-horn-2); }
+.art-spot { display: block; width: 100%; height: auto; }
+.s-paper { fill: var(--card-solid); stroke: var(--line-strong); stroke-width: 1.5; } .s-clip { fill: var(--amber); }
+.s-ok { fill: #22b07d; } .s-bad { fill: #e5484d; } .s-mark { stroke: #fff; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.s-line { fill: var(--line-strong); } .s-line-soft { fill: var(--line); }
+.s-vault { fill: var(--art-vault-1); } .s-vault-in { fill: var(--art-vault-2); } .s-dial { fill: var(--art-vault-1); stroke: var(--amber); stroke-width: 3; }
+.s-dial-in { fill: var(--art-vault-2); } .s-dial-tick, .s-dial-hub { fill: var(--amber); }
+.s-dial-spin { animation: dial 8s cubic-bezier(.6,0,.4,1) infinite; transform-origin: 110px 76px; }
+@keyframes dial { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(120deg); } 60% { transform: rotate(-60deg); } }
+.s-chip { fill: var(--ink); } .s-dot { fill: var(--amber); }
+.s-tag-str { fill: var(--chip); stroke: var(--line-strong); } .s-tag-num { fill: var(--amber); } .s-type { fill: var(--ink); } .s-type-soft { fill: var(--chip); }
+.s-mono { font: 600 13px var(--font-mono); fill: var(--foreground); } .s-mono-strong { fill: #2a1703; } .s-small { font-size: 10.5px; }
+.s-type + .s-mono { fill: var(--ink-fg); }
+.s-arrow { stroke: var(--muted-foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.s-box { stroke: rgb(0 0 0 / .12); } .s-box-0 { fill: #5fa04e; } .s-box-1 { fill: #f0c9a0; } .s-box-2 { fill: #2b3a67; } .s-box-3 { fill: #f4b740; } .s-box-4 { fill: #3b82f6; }
+.s-box-top { fill: rgb(255 255 255 / .28); } .s-on-box { fill: #fff; font-weight: 700; }
+.s-box-1 + .s-box-top + .s-on-box, .s-box-3 + .s-box-top + .s-on-box { fill: #2a1703; }
+.s-float { animation: bob 6s ease-in-out infinite; }
+.c-sun { fill: var(--art-sun); opacity: .9; } .c-body { fill: var(--art-hide-2); } .c-fur, .c-head { fill: var(--art-hide-3); } .c-crate { fill: var(--amber); stroke: var(--art-crate-edge); stroke-width: 2; }
+.c-pole { stroke: var(--cta-fg); stroke-width: 3; stroke-linecap: round; } .c-flag { fill: var(--ember); animation: flap 2.4s ease-in-out infinite; transform-origin: 396px 75px; }
+@keyframes flap { 0%, 100% { transform: skewY(0); } 50% { transform: skewY(-6deg) scaleX(.94); } }
+
+/* stats strip */
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--line); margin-top: clamp(1rem, 3vw, 2rem); box-shadow: 0 30px 60px -44px var(--shadow); }
+@media (min-width: 768px) { .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stat { background: var(--card-solid); padding: 1.4rem 1.5rem; }
+.stat b { display: block; font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--foreground); font-variant-numeric: tabular-nums; }
+.stat b em { font-style: normal; font-size: .5em; color: var(--ember); margin-left: .15em; letter-spacing: 0; }
+.stat > span { display: block; margin-top: .55rem; color: var(--muted-foreground); font-size: .86rem; line-height: 1.4; }
+
+/* --- playground ---------------------------------------------------------- */
+.play { display: grid; gap: 1.25rem; margin-top: 3rem; }
+@media (min-width: 1024px) { .play { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+.panel { border-radius: 24px; padding: 1rem; display: flex; flex-direction: column; gap: .9rem; min-width: 0; border: 1px solid var(--line); background: var(--card); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--card-hi) inset, 0 40px 80px -46px var(--shadow); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.panel-stack { display: grid; gap: .8rem; }
+.ysegs { display: flex; flex-wrap: wrap; gap: .35rem; }
+.seg { appearance: none; border: 1px solid var(--line-strong); background: transparent; color: var(--muted-foreground); border-radius: 999px; padding: .4rem .85rem; font: 500 .8rem var(--font-sans); cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: .35rem; }
+.seg:hover { color: var(--foreground); }
+.seg[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--ink-fg); }
+.editor { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); border-radius: 16px; background: var(--win); border: 1px solid var(--win-line); height: 23rem; overflow: hidden; font-family: var(--font-mono); font-size: .84rem; line-height: 1.7; color: var(--win-fg); }
+.editor:focus-within { border-color: var(--ring); box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 22%, transparent); }
+.editor-gutter { margin: 0; padding: 1rem .6rem 1rem .9rem; text-align: right; color: var(--win-muted); opacity: .6; user-select: none; overflow: hidden; border-right: 1px solid var(--win-line); min-width: 2.6rem; font: inherit; background: none; }
+.editor-body { position: relative; min-width: 0; }
+.editor-hl, .editor-input { position: absolute; inset: 0; margin: 0; padding: 1rem; font: inherit; line-height: inherit; white-space: pre; overflow: auto; tab-size: 2; letter-spacing: 0; word-spacing: 0; }
+.editor-hl { pointer-events: none; color: var(--win-fg); scrollbar-width: none; background: none; }
+.editor-hl::-webkit-scrollbar { display: none; }
+.editor-input { appearance: none; -webkit-appearance: none; resize: none; border: 0; outline: none; background: transparent; color: transparent; caret-color: var(--ember); width: 100%; height: 100%; }
+.editor-input::selection { background: color-mix(in oklab, var(--amber) 35%, transparent); color: transparent; }
+.play-status { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .75rem; border-radius: 99px; font-size: .8rem; font-weight: 600; white-space: nowrap; max-width: 100%; }
+.play-status.ok { background: color-mix(in oklab, #22b07d 16%, transparent); color: var(--ok-fg); }
+.play-status.err { background: color-mix(in oklab, #e5484d 14%, transparent); color: var(--err-fg); }
+.out { height: 23rem; border-radius: 16px; background: var(--win); border: 1px solid var(--win-line); overflow: auto; font-family: var(--font-mono); font-size: .82rem; line-height: 1.7; color: var(--win-fg); }
+.out-rows { padding: .6rem; display: grid; gap: .15rem; }
+.out-row { display: grid; grid-template-columns: minmax(7.5rem, auto) minmax(0, 1fr); gap: .1rem 1rem; padding: .45rem .7rem; border-radius: 10px; align-items: baseline; animation: rowin .4s both; }
+@keyframes rowin { from { opacity: 0; transform: translateX(-6px); } }
+.out-row:hover { background: color-mix(in oklab, var(--win-fg) 6%, transparent); }
+.out-row .k { color: var(--tk-p); font-weight: 600; }
+.out-row .v { color: var(--tk-s); overflow-wrap: anywhere; }
+.out-row .v.secret { color: var(--tk-n); }
+.out-row .t { grid-column: 2; color: var(--win-muted); font-size: .74rem; }
+.out-row .from { margin-left: .5rem; font-family: var(--font-sans); font-size: .68rem; padding: .05rem .45rem; border-radius: 6px; background: color-mix(in oklab, var(--win-fg) 10%, transparent); color: var(--win-muted); font-style: normal; }
+.out > div > pre { margin: 0; padding: 1rem 1.1rem; white-space: pre; background: none; color: var(--win-fg); }
+.out-empty { padding: 1.6rem; color: var(--win-muted); font-family: var(--font-sans); font-size: .95rem; display: grid; gap: 1rem; justify-items: center; text-align: center; }
+.out-empty .art-spot { width: 13rem; }
+.yhint { font-size: .82rem; color: var(--muted-foreground); display: flex; gap: .5rem; align-items: flex-start; line-height: 1.5; }
+
+/* --- how to steps --------------------------------------------------------- */
+.ysteps { list-style: none; padding: 0; margin-inline: 0; display: grid; gap: 1.25rem; text-align: left; }
+@media (min-width: 960px) { .ysteps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ysteps > li { min-width: 0; }
+
+.ystep { display: flex; flex-direction: column; }
+.ystep-n { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; font: 800 1.15rem var(--font-display); color: #2a1703; background: linear-gradient(135deg, #ffd27a, #f4a52c 55%, #e5772a); box-shadow: 0 10px 24px -12px #e5772a, inset 0 1px 0 rgb(255 255 255 / .6); }
+.ystep .install, .ystep .win { margin-top: auto; }
+.ystep p { margin-bottom: 1.2rem; }
+.ystep-install { justify-content: space-between; width: 100%; }
+.ystep-win .win-body { font-size: .74rem; }
+
+/* --- bento --------------------------------------------------------------- */
+.bento { display: grid; gap: 1rem; margin-top: 3rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .b-big, .b-wide { grid-column: span 2; } }
+@media (min-width: 1080px) { .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); } .b-big { grid-column: span 2; grid-row: span 2; } .b-wide { grid-column: span 2; } }
+.bento .card { display: flex; flex-direction: column; }
+.bento .art-spot { max-width: 15rem; margin: auto auto 0; padding-top: 1rem; }
+.b-big .art-spot { max-width: 17rem; }
+.mini-report { margin-top: 1.3rem; }
+.mini-report .win-body { font-size: .72rem; }
+.mini-report pre.code { padding: .8rem; }
+.big-num { font-family: var(--font-display); font-weight: 800; font-size: clamp(3rem, 6vw, 4.4rem); letter-spacing: -0.05em; line-height: 1; margin-top: auto; padding-top: 1.2rem; background: linear-gradient(120deg, var(--hl-1), var(--hl-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: auto; padding-top: 1.1rem; }
+.chip { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .65rem; border-radius: 9px; background: var(--chip); border: 1px solid var(--line); font: 500 .78rem var(--font-mono); }
+.chip.on { background: color-mix(in oklab, #22b07d 14%, transparent); color: var(--ok-fg); border-color: color-mix(in oklab, #22b07d 32%, transparent); }
+.chip.off { background: color-mix(in oklab, #e5484d 11%, transparent); color: var(--err-fg); border-color: color-mix(in oklab, #e5484d 26%, transparent); text-decoration: line-through; }
+.chip.masked b { color: var(--tk-n); }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: auto; padding-top: 1.1rem; }
+.split div { border-radius: 12px; padding: .7rem .8rem; background: var(--chip); border: 1px solid var(--line); font: .74rem/1.5 var(--font-mono); overflow-wrap: anywhere; }
+.split b { display: block; font-family: var(--font-sans); font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground); margin-bottom: .25rem; }
+.split .bad { color: var(--err-fg); }
+
+/* --- tables -------------------------------------------------------------- */
+.table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); box-shadow: 0 30px 60px -44px var(--shadow); }
+.table-yak { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.table-yak.wide { min-width: 44rem; }
+.table-yak th, .table-yak td { text-align: left; padding: .85rem 1rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table-yak tr:last-child td, .table-yak tr:last-child th { border-bottom: 0; }
+.table-yak thead th { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground); font-weight: 600; }
+.table-yak tbody th { font-weight: 600; font-size: .9rem; }
+.table-yak td code { font-size: .84em; color: var(--tk-p); font-weight: 600; white-space: nowrap; }
+.table-yak tbody tr:hover { background: color-mix(in oklab, var(--foreground) 3%, transparent); }
+.table-yak .me { background: color-mix(in oklab, var(--amber) 11%, transparent); }
+.table-yak thead .me { color: var(--foreground); position: relative; font-size: .85rem; letter-spacing: 0; text-transform: none; }
+.table-yak thead .me::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--amber), var(--ember)); }
+.mark { display: inline-flex; align-items: center; gap: .45rem; }
+.mark i { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; flex: none; }
+.mark i .gf { width: .8rem; height: .8rem; }
+.mark.yes { color: var(--ok-fg); font-weight: 600; } .mark.yes i { background: #22b07d; color: #fff; }
+.mark.no { color: var(--muted-foreground); } .mark.no i { background: var(--chip); color: var(--muted-foreground); }
+
+/* --- bench --------------------------------------------------------------- */
+.bars { display: grid; gap: 1rem; }
+.bar { display: grid; grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr); gap: .4rem 1.2rem; align-items: center; }
+@media (max-width: 640px) { .bar { grid-template-columns: minmax(0, 1fr); } }
+.bar-label { font-size: .9rem; font-weight: 600; }
+.bar-label small { display: block; color: var(--muted-foreground); font-weight: 400; font-size: .76rem; }
+.bar-track { position: relative; height: 2.4rem; border-radius: 12px; background: var(--chip); overflow: hidden; }
+.bar-fill { position: absolute; inset: 0; width: 100%; border-radius: 12px; background: linear-gradient(90deg, var(--bar-1), var(--bar-2)); transform-origin: left; transform: scaleX(0); transition: transform 1.5s cubic-bezier(.2,.8,.2,1); }
+.bar.me .bar-fill { background: linear-gradient(90deg, #ffd27a, #f4a52c 55%, #e5772a); box-shadow: 0 0 30px -4px #f4a52c; }
+.bar.base .bar-fill { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--foreground) 16%, transparent) 0 6px, color-mix(in oklab, var(--foreground) 7%, transparent) 6px 12px); }
+.is-in .bar-fill { transform: scaleX(var(--w)); }
+.bar-value { position: absolute; right: .8rem; top: 50%; transform: translateY(-50%); font-family: var(--font-mono); font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bench-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.6rem; }
+.bench-head h3 { margin: 0; }
+.bench-head p { margin-top: .2rem; }
+
+/* --- faq ----------------------------------------------------------------- */
+.faq-list { border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); padding: .4rem 1.4rem; box-shadow: 0 30px 60px -48px var(--shadow); }
+.faq-item + .faq-item { border-top: 1px solid var(--line); }
+.faq-item h3 { margin: 0; font-family: var(--font-sans); letter-spacing: 0; }
+.faq-q { appearance: none; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1rem; text-align: left; background: none; border: 0; padding: 1.3rem 0; font: 600 1.05rem var(--font-sans); color: var(--foreground); cursor: pointer; }
+.faq-q .plus { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--chip); transition: transform .3s, background .3s; flex: none; }
+.faq-q[aria-expanded="true"] .plus { transform: rotate(180deg); background: var(--amber); color: #2a1703; }
+.faq-a { padding: 0 0 1.4rem; color: var(--muted-foreground); line-height: 1.7; max-width: 46rem; }
+.faq-a code { font-size: .88em; padding: .1rem .35rem; border-radius: 6px; background: var(--chip); color: var(--foreground); }
+
+/* --- closing CTA ---------------------------------------------------------- */
+.cta-band { position: relative; overflow: hidden; border-radius: 32px; padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 5vw, 4rem) 0; background: var(--cta-bg); color: var(--cta-fg); isolation: isolate; border: 1px solid var(--line); box-shadow: 0 40px 80px -50px var(--shadow); }
+.cta-band::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 80% at 85% 15%, color-mix(in oklab, var(--amber) 40%, transparent), transparent 70%), radial-gradient(50% 70% at 5% 95%, color-mix(in oklab, #6d4ae0 28%, transparent), transparent 70%); }
+.cta-band h2 { font-size: clamp(2rem, 4.5vw, 3.2rem); font-weight: 800; line-height: 1.04; max-width: 36rem; }
+.cta-band p { margin-top: 1rem; max-width: 34rem; opacity: .85; line-height: 1.65; }
+.cta-band .btn-glass { color: var(--cta-fg); border-color: color-mix(in oklab, var(--cta-fg) 25%, transparent); background: color-mix(in oklab, var(--cta-fg) 8%, transparent); }
+.cta-band .art-cta { display: block; width: 100%; height: auto; margin-top: 1rem; }
+
+/* --- footer -------------------------------------------------------------- */
+.yfooter { padding: 4rem 0 3rem; font-size: .92rem; color: var(--muted-foreground); }
+.yfooter a { text-decoration: none; display: inline-flex; align-items: center; gap: .5rem; transition: color .2s; }
+.yfooter a:hover { color: var(--foreground); }
+.footer-grid { display: grid; gap: 2.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.footer-grid > :first-child { grid-column: 1 / -1; }
+@media (min-width: 768px) { .footer-grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; } .footer-grid > :first-child { grid-column: auto; } }
+.yfooter h4 { color: var(--foreground); font-weight: 700; font-size: .95rem; margin: 0; }
+.yfooter ul { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: .6rem; }
+.yfooter p a, .footer-base a { text-decoration: underline; text-underline-offset: 3px; display: inline; }
+.footer-base { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  [data-reveal] { opacity: 1; transform: none; }
+  .bar-fill { transform: scaleX(var(--w)); }
+}
+@media (max-width: 560px) {
+  .install { font-size: .84rem; padding-left: .8rem; gap: .5rem; }
+  .out-row { grid-template-columns: minmax(0, 1fr); } .out-row .t { grid-column: 1; }
+  .brand span { display: none; }
+  .chip-float { font-size: .7rem; }
+  .chip-c, .chip-b { display: none; }
+  .hero-win { width: 80%; right: 0; }
+  .stage { padding-bottom: 6rem; }
+  .card { padding: 1.35rem; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Saltar al contenido</a>
+
+<header class="topbar" id="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="../es/" aria-label="envyak"><img src="../favicon.svg" alt="" width="34" height="34" decoding="async"><span>envyak</span></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#playground">Playground</a>
+      <a href="#features">Funciones</a>
+      <a href="#api">API</a>
+      <a href="#bench">Rendimiento</a>
+      <a href="#faq">Preguntas</a>
+    </nav>
+    <div class="tools">
+      <div class="lang" v-data="languages()" @focusout="blur($event)">
+        <button type="button" id="lang-button" class="lang-button" aria-haspopup="listbox" aria-controls="lang-list" :aria-expanded="open ? 'true' : 'false'" aria-expanded="false" aria-label="Idioma: Español" @click="toggle()" @keydown="buttonKey($event)">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg><span>ES</span><span class="chev"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span>
+        </button>
+        <ul id="lang-list" class="lang-list" role="listbox" tabindex="-1" aria-label="Idioma" v-show="open" style="display:none" :aria-activedescendant="'lang-opt-' + active" @keydown="listKey($event)">
+          <li v-for="(l, i) in langs" :id="'lang-opt-' + i" role="option" :aria-selected="l.current ? 'true' : 'false'" :class="{ active: i === active }" @click="choose(i)" @mousemove="active = i" :lang="l.code"><span v-text="l.name"></span><small v-text="l.code"></small></li>
+        </ul>
+      </div>
+      <button type="button" class="switch" role="switch" v-data="theme()" :aria-checked="dark ? 'true' : 'false'" aria-checked="false" aria-label="Modo oscuro" @click="toggle()">
+        <span class="track-ic s" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 4.5L12 2"/><path d="M19.5 12L22 12"/><path d="M12 19.5L12 22"/><path d="M4.5 12L2 12"/><path d="M17.66 6.34L18.72 5.28"/><path d="M17.66 17.66L18.72 18.72"/><path d="M6.34 17.66L5.28 18.72"/><path d="M6.34 6.34L5.28 5.28"/></svg></span><span class="track-ic m" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M11.44 3.5A9 9 0 1 0 20.46 13.34A7 7 0 0 1 11.44 3.5Z"/><path d="M17 4.5Q17.3 6.7 19.5 7Q17.3 7.3 17 9.5Q16.7 7.3 14.5 7Q16.7 6.7 17 4.5Z"/></svg></span>
+        <span class="knob" aria-hidden="true"><span v-show="!dark"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 4.5L12 2"/><path d="M19.5 12L22 12"/><path d="M12 19.5L12 22"/><path d="M4.5 12L2 12"/><path d="M17.66 6.34L18.72 5.28"/><path d="M17.66 17.66L18.72 18.72"/><path d="M6.34 17.66L5.28 18.72"/><path d="M6.34 6.34L5.28 5.28"/></svg></span><span v-show="dark" style="display:none"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M11.44 3.5A9 9 0 1 0 20.46 13.34A7 7 0 0 1 11.44 3.5Z"/><path d="M17 4.5Q17.3 6.7 19.5 7Q17.3 7.3 17 9.5Q16.7 7.3 14.5 7Q16.7 6.7 17 4.5Z"/></svg></span></span>
+      </button>
+      <a class="icon-btn" href="https://github.com/kwy404/envyak" aria-label="envyak en GitHub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M9.5 21.5v-3c0-1.2 .3-2 .9-2.6A6.3 6.3 0 0 1 5 10a5.9 5.9 0 0 1 1.3-3.6V2.6l3.2 1.9a10.5 10.5 0 0 1 5 0l3.2-1.9v3.8A5.9 5.9 0 0 1 19 10a6.3 6.3 0 0 1-5.4 5.9c.6 .6 .9 1.4 .9 2.6v3"/><path d="M9.5 19.4c-2.7 .7-4.2-.3-5.2-1.6-.6-.8-1.2-1.2-2-1.3"/></svg></a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="hero-lines" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-layout">
+      <div>
+        <a class="pill" href="https://www.npmjs.com/package/envyak"><span class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7Z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/><path d="M7.5 4.5l9 5"/></svg></span><span>v0.1.0, sin dependencias, 2.6 kB</span><span class="arrow"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><style>[dir=rtl] .gf-rtl,.gf-rtl:dir(rtl){transform:scaleX(-1)}</style><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg></span></a>
+        <h1>Variables de entorno tipadas. <span class="hl">Todos los errores a la vez.</span></h1>
+        <p class="lead">Describe tu configuración una sola vez. envyak la lee, la convierte en números, booleanos, URLs y fechas de verdad, infiere el tipo exacto de TypeScript y, cuando algo falla, te habla de todas las variables en un único mensaje, sin imprimir jamás un secreto.</p>
+        <div class="mt-m" v-data="copier('npm i envyak')">
+          <div class="install">
+            <span><span class="dollar">$</span> npm i envyak</span>
+            <button type="button" class="ycopy" :class="{ done: done }" @click="copy()" aria-label="Copiar el comando de instalación">
+              <span v-show="!done"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></span><span v-show="done" style="display:none"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span>
+              <span v-text="done ? 'Copiado' : 'Copiar'">Copiar</span>
+            </button>
+            <span class="sr-only" aria-live="polite" v-text="done ? 'Copiado' : ''"></span>
+          </div>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-amber" href="#playground"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M10 5Q10.96 12.04 18 13Q10.96 13.96 10 21Q9.04 13.96 2 13Q9.04 12.04 10 5Z"/><path d="M19 2Q19.36 4.64 22 5Q19.36 5.36 19 8Q18.64 5.36 16 5Q18.64 4.64 19 2Z"/></svg>Probar ahora</a>
+          <a class="btn btn-glass" href="#api"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M4 5a3 3 0 0 1 3-3h13v15H7a3 3 0 0 0-3 3Z"/><path d="M4 20a2 2 0 0 0 2 2h14v-5"/></svg>Ver la API</a>
+        </div>
+        <div class="trust"><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12l3 3 6-6"/></svg> Node 18+</span><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12l3 3 6-6"/></svg> Bun</span><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12l3 3 6-6"/></svg> Deno</span><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12l3 3 6-6"/></svg> Workers</span><span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12l3 3 6-6"/></svg> ESM + CJS</span></div>
+      </div>
+      <div class="stage" id="stage">
+        <div class="beam" aria-hidden="true"></div>
+        <svg class="art art-hero" viewBox="0 0 560 460" role="img" aria-labelledby="hero-art-title">
+  <title id="hero-art-title">A shaggy yak carrying crates labeled PORT, URL and KEY across a mountain pass</title>
+  <defs>
+    <radialGradient id="g-halo" cx="50%" cy="50%" r="50%"><stop offset="0" style="stop-color:var(--art-halo)"/><stop offset="1" style="stop-color:var(--art-halo);stop-opacity:0"/></radialGradient>
+    <linearGradient id="g-mtn-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--art-mtn-far-1)"/><stop offset="1" style="stop-color:var(--art-mtn-far-2)"/></linearGradient>
+    <linearGradient id="g-mtn-near" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--art-mtn-near-1)"/><stop offset="1" style="stop-color:var(--art-mtn-near-2)"/></linearGradient>
+    <linearGradient id="g-hide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--art-hide-1)"/><stop offset=".55" style="stop-color:var(--art-hide-2)"/><stop offset="1" style="stop-color:var(--art-hide-3)"/></linearGradient>
+    <linearGradient id="g-face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--art-hide-2)"/><stop offset="1" style="stop-color:var(--art-hide-3)"/></linearGradient>
+    <linearGradient id="g-horn" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--art-horn-1)"/><stop offset="1" style="stop-color:var(--art-horn-2)"/></linearGradient>
+    <linearGradient id="g-crate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--art-crate-1)"/><stop offset="1" style="stop-color:var(--art-crate-2)"/></linearGradient>
+    <linearGradient id="g-blanket" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--art-blanket-1)"/><stop offset="1" style="stop-color:var(--art-blanket-2)"/></linearGradient>
+    <radialGradient id="g-shadow" cx="50%" cy="50%" r="50%"><stop offset="0" style="stop-color:var(--art-shadow)"/><stop offset="1" style="stop-color:var(--art-shadow);stop-opacity:0"/></radialGradient>
+  </defs>
+  <circle cx="300" cy="200" r="200" fill="url(#g-halo)" class="a-halo"/>
+  <path d="M0 330 L70 250 L118 282 L196 170 L262 250 L300 214 L378 120 L452 236 L500 196 L560 262 V460 H0 Z" fill="url(#g-mtn-far)"/>
+  <path class="a-snow" d="M196 170 L214 196 L203 192 L194 204 L184 188 Z M378 120 L404 160 L390 154 L378 170 L366 152 L356 156 Z M500 196 L514 214 L502 212 L494 220 Z"/>
+  <path d="M0 360 C60 330 120 352 170 336 C240 314 300 330 360 318 C430 304 500 330 560 316 V460 H0 Z" fill="url(#g-mtn-near)"/>
+  <ellipse cx="290" cy="402" rx="200" ry="20" fill="url(#g-shadow)"/>
+  <path class="a-spark" style="animation-delay:0s" transform="translate(470 80) scale(0.9)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/><path class="a-spark" style="animation-delay:1.2s" transform="translate(90 120) scale(0.6)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/><path class="a-spark" style="animation-delay:2.1s" transform="translate(520 170) scale(0.5)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/><path class="a-spark" style="animation-delay:0.6s" transform="translate(40 230) scale(0.45)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/>
+  <circle class="a-dust" cx="150" cy="70" r="2.2"/><circle class="a-dust" cx="420" cy="40" r="1.6" style="animation-delay:-2s"/><circle class="a-dust" cx="250" cy="34" r="1.8" style="animation-delay:-4s"/><circle class="a-dust" cx="520" cy="110" r="1.4" style="animation-delay:-1s"/>
+  <g class="a-yak">
+    <g class="a-legs-far">
+      <rect x="236" y="318" width="24" height="70" rx="10" class="a-leg-far"/>
+      <rect x="392" y="318" width="24" height="70" rx="10" class="a-leg-far"/>
+      <rect x="234" y="378" width="28" height="13" rx="5" class="a-hoof"/>
+      <rect x="390" y="378" width="28" height="13" rx="5" class="a-hoof"/>
+    </g>
+    <path class="a-tail" d="M438 238 C460 250 462 290 452 318" fill="none"/>
+    <path class="a-tail-tuft" d="M444 304 C436 324 446 344 456 340 C468 336 470 318 460 302 Z"/>
+    <path d="M176 262 C172 214 214 184 280 182 C352 178 430 190 446 240 C456 270 448 312 436 330 L184 336 C176 312 176 288 176 262 Z" fill="url(#g-hide)"/>
+    <path class="a-fur" d="M178 318 Q179.9 340.6 184.5 342.6 Q189 340.6 191 318 Q192 345.5 196.5 347.5 Q201.1 345.5 203 318 Q203.9 338.1 208.4 340.1 Q212.9 338.1 214.9 318 Q215.6 342.2 219.5 344.2 Q223.3 342.2 224.9 318 Q228 338.4 232.6 340.4 Q237.2 338.4 239.2 318 Q239.8 350.1 244 352.1 Q248.3 350.1 250.1 318 Q251.8 343.4 256.1 345.4 Q260.3 343.4 262.1 318 Q263.9 345.4 268.3 347.4 Q272.8 345.4 274.7 318 Q275.8 347.6 279.9 349.6 Q284 347.6 285.8 318 Q287.9 343.7 292.4 345.7 Q296.9 343.7 298.8 318 Q299.8 342.2 304 344.2 Q308.2 342.2 310 318 Q311.9 338.7 316.3 340.7 Q320.7 338.7 322.6 318 Q323.7 348.3 327.8 350.3 Q331.9 348.3 333.7 318 Q336 339.8 340.6 341.8 Q345.2 339.8 347.2 318 Q347.8 339.1 351.9 341.1 Q356.1 339.1 357.9 318 Q359.7 343.4 363.5 345.4 Q367.4 343.4 369.1 318 Q371.8 339 376.1 341 Q380.4 339 382.3 318 Q383.7 347.5 387.5 349.5 Q391.4 347.5 393 318 Q396 345.4 400.5 347.4 Q405.1 345.4 407 318 Q407.8 341 412.1 343 Q416.4 341 418.2 318 Q419.7 342.1 423.8 344.1 Q427.8 342.1 429.6 318 Q431.9 344.2 436.3 346.2 Q440.6 344.2 440 318 Z"/>
+    <path class="a-fur-dark" d="M186 330 Q187.4 349.9 190.7 351.9 Q193.9 349.9 195.3 330 Q197.5 356.1 201.1 358.1 Q204.7 356.1 206.3 330 Q207.6 350.7 211.5 352.7 Q215.3 350.7 217 330 Q217.4 351.8 220.7 353.8 Q224 351.8 225.4 330 Q227.6 349.3 231.4 351.3 Q235.2 349.3 236.8 330 Q237.5 353 241 355 Q244.5 353 246 330 Q247.5 348.4 250.9 350.4 Q254.4 348.4 255.9 330 Q257.4 348.5 260.5 350.5 Q263.7 348.5 265 330 Q267.6 354.1 271.3 356.1 Q274.9 354.1 276.5 330 Q277.5 348.1 281 350.1 Q284.6 348.1 286.1 330 Q287.6 354.7 291.4 356.7 Q295.2 354.7 296.8 330 Q297.5 350.6 300.9 352.6 Q304.3 350.6 305.8 330 Q307.6 353.5 311.3 355.5 Q315.1 353.5 316.7 330 Q317.5 352 321 354 Q324.5 352 326 330 Q327.6 355.1 331.5 357.1 Q335.3 355.1 336.9 330 Q337.6 350.1 341.4 352.1 Q345.2 350.1 346.8 330 Q347.4 348.8 350.8 350.8 Q354.1 348.8 355.6 330 Q357.6 356.9 361.2 358.9 Q364.9 356.9 366.4 330 Q367.4 348.8 370.6 350.8 Q373.7 348.8 375.1 330 Q377.6 349.7 381.3 351.7 Q385.1 349.7 386.7 330 Q387.4 354.9 390.7 356.9 Q394 354.9 395.4 330 Q397.6 352.1 401.3 354.1 Q404.9 352.1 406.5 330 Q407.4 351.1 410.8 353.1 Q414.2 351.1 415.7 330 Q417.4 350.4 420.7 352.4 Q424 350.4 425.4 330 Q427.4 356.1 430.7 358.1 Q434 356.1 432 330 Z"/>
+    <path class="a-highlight" d="M226 196 C270 182 360 180 410 198 C380 192 300 192 236 206 Z"/>
+    <g class="a-legs-near">
+      <rect x="204" y="320" width="27" height="72" rx="11" class="a-leg"/>
+      <rect x="362" y="322" width="27" height="70" rx="11" class="a-leg"/>
+      <rect x="201" y="381" width="33" height="14" rx="6" class="a-hoof"/>
+      <rect x="359" y="381" width="33" height="14" rx="6" class="a-hoof"/>
+      <path class="a-fur" d="M200 330 Q201.4 349.6 204.7 351.6 Q208 349.6 209.4 330 Q210.3 347.5 213.3 349.5 Q216.3 347.5 217.6 330 Q219.3 348.2 222.4 350.2 Q225.4 348.2 226.7 330 Q228.3 344.4 231.4 346.4 Q234.5 344.4 235.8 330 Z"/>
+      <path class="a-fur" d="M358 330 Q359.4 345.7 362.7 347.7 Q366 345.7 367.5 330 Q368.4 348.9 371.7 350.9 Q375.1 348.9 376.5 330 Q377.4 343.9 380.7 345.9 Q383.9 343.9 385.3 330 Q386.2 346.7 389.1 348.7 Q392 346.7 393.2 330 Z"/>
+    </g>
+    <path d="M240 200 C276 186 352 184 392 198 L400 252 C352 262 286 262 238 252 Z" fill="url(#g-blanket)"/>
+    <path class="a-blanket-stripe" d="M242 214 C290 202 350 202 394 212 M244 238 C292 228 352 228 398 238" fill="none"/>
+    <path class="a-tassel" d="M246 252 v10 M266 255 v10 M286 257 v10 M306 258 v10 M326 258 v10 M346 257 v10 M366 255 v10 M386 253 v10"/>
+    <g class="a-crates">
+      <g class="a-crate" id="crate-port">
+    <rect x="262" y="120" width="82" height="76" rx="5" class="a-crate-body"/>
+    <rect x="262" y="120" width="82" height="16.72" rx="5" class="a-crate-top"/>
+    <path class="a-crate-line" d="M266 145.3 H340"/><path class="a-crate-line" d="M266 170.7 H340"/>
+    <path class="a-crate-edge" d="M265 123 L341 193 M341 123 L265 193" opacity=".35"/>
+    <rect x="262" y="120" width="82" height="76" rx="5" class="a-crate-edge" fill="none"/>
+    <circle cx="268" cy="126" r="1.6" class="a-nail"/><circle cx="338" cy="126" r="1.6" class="a-nail"/>
+    <circle cx="268" cy="190" r="1.6" class="a-nail"/><circle cx="338" cy="190" r="1.6" class="a-nail"/>
+    <g transform="translate(282.2 149)">
+      <rect width="41.6" height="18" rx="4" class="a-tag"/>
+      <circle cx="6" cy="9" r="1.8" class="a-tag-hole"/>
+      <text x="23.8" y="12.6" text-anchor="middle" class="a-tag-text">PORT</text>
+    </g>
+  </g>
+      <g class="a-crate" id="crate-url">
+    <rect x="344" y="140" width="56" height="58" rx="5" class="a-crate-body"/>
+    <rect x="344" y="140" width="56" height="12.76" rx="5" class="a-crate-top"/>
+    <path class="a-crate-line" d="M348 159.3 H396"/><path class="a-crate-line" d="M348 178.7 H396"/>
+    <path class="a-crate-edge" d="M347 143 L397 195 M397 143 L347 195" opacity=".35"/>
+    <rect x="344" y="140" width="56" height="58" rx="5" class="a-crate-edge" fill="none"/>
+    <circle cx="350" cy="146" r="1.6" class="a-nail"/><circle cx="394" cy="146" r="1.6" class="a-nail"/>
+    <circle cx="350" cy="192" r="1.6" class="a-nail"/><circle cx="394" cy="192" r="1.6" class="a-nail"/>
+    <g transform="translate(354.9 160)">
+      <rect width="34.2" height="18" rx="4" class="a-tag"/>
+      <circle cx="6" cy="9" r="1.8" class="a-tag-hole"/>
+      <text x="20.1" y="12.6" text-anchor="middle" class="a-tag-text">URL</text>
+    </g>
+  </g>
+      <g class="a-crate" id="crate-key">
+    <rect x="280" y="72" width="52" height="48" rx="5" class="a-crate-body"/>
+    <rect x="280" y="72" width="52" height="10.56" rx="5" class="a-crate-top"/>
+    <path class="a-crate-line" d="M284 88 H328"/><path class="a-crate-line" d="M284 104 H328"/>
+    <path class="a-crate-edge" d="M283 75 L329 117 M329 75 L283 117" opacity=".35"/>
+    <rect x="280" y="72" width="52" height="48" rx="5" class="a-crate-edge" fill="none"/>
+    <circle cx="286" cy="78" r="1.6" class="a-nail"/><circle cx="326" cy="78" r="1.6" class="a-nail"/>
+    <circle cx="286" cy="114" r="1.6" class="a-nail"/><circle cx="326" cy="114" r="1.6" class="a-nail"/>
+    <g transform="translate(288.9 87)">
+      <rect width="34.2" height="18" rx="4" class="a-tag"/>
+      <circle cx="6" cy="9" r="1.8" class="a-tag-hole"/>
+      <text x="20.1" y="12.6" text-anchor="middle" class="a-tag-text">KEY</text>
+    </g>
+  </g>
+      <path class="a-rope" d="M258 200 L300 120 M350 200 L330 120 M262 160 C300 168 350 168 402 160" fill="none"/>
+    </g>
+    <g class="a-head">
+      <path d="M118 246 C112 212 136 196 160 198 C190 200 206 222 204 256 C202 290 190 320 162 326 C132 330 114 306 112 282 C110 268 116 258 118 246 Z" fill="url(#g-face)"/>
+      <path class="a-horn" d="M134 214 C112 206 90 194 86 166 C98 186 116 192 140 198 Z" fill="url(#g-horn)"/>
+      <path class="a-horn" d="M184 210 C204 200 220 182 216 156 C228 182 214 206 194 222 Z" fill="url(#g-horn)"/>
+      <path class="a-ear" d="M118 236 C100 236 88 246 86 256 C100 258 114 252 122 246 Z"/>
+      <path class="a-ear" d="M200 236 C216 234 228 242 232 252 C218 256 206 250 198 246 Z"/>
+      <path class="a-fur" d="M126 214 Q127.4 238.7 130.8 240.7 Q134.1 238.7 135.6 214 Q136.4 236.7 139.8 238.7 Q143.2 236.7 144.6 214 Q145.4 231.1 148.7 233.1 Q152 231.1 153.4 214 Q154.5 235.3 157.9 237.3 Q161.4 235.3 162.9 214 Q163.3 240.5 166.2 242.5 Q169.2 240.5 170.5 214 Q172.4 233.6 175.8 235.6 Q179.2 233.6 180.6 214 Q181.5 239.4 184.9 241.4 Q188.4 239.4 189.9 214 Q190.2 241 193.1 243 Q195.9 241 196 214 Z"/>
+      <ellipse cx="148" cy="300" rx="34" ry="24" class="a-muzzle"/>
+      <ellipse cx="136" cy="300" rx="4.5" ry="3.2" class="a-nostril"/>
+      <ellipse cx="160" cy="300" rx="4.5" ry="3.2" class="a-nostril"/>
+      <path class="a-smile" d="M138 312 C146 318 154 318 162 312" fill="none"/>
+      <g class="a-eye-l"><ellipse cx="140" cy="258" rx="7" ry="7.5" class="a-eye"/><circle cx="142.5" cy="255.5" r="2.4" class="a-eye-shine"/></g>
+      <g class="a-eye-r"><ellipse cx="180" cy="258" rx="7" ry="7.5" class="a-eye"/><circle cx="182.5" cy="255.5" r="2.4" class="a-eye-shine"/></g>
+      <ellipse cx="128" cy="276" rx="7" ry="4" class="a-blush"/><ellipse cx="190" cy="276" rx="7" ry="4" class="a-blush"/>
+    </g>
+  </g>
+</svg>
+        <div class="win hero-win" aria-hidden="true">
+          <div class="win-bar"><i></i><i></i><i></i><span class="win-tab">config.ts</span></div>
+          <div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7</pre><pre class="code" tabindex="0"><code><span class="tk-k">import</span> { env, port, str, url } <span class="tk-k">from</span> <span class="tk-s">'envyak'</span>;
+
+<span class="tk-k">export</span> <span class="tk-k">const</span> config = <span class="tk-f">env</span>({
+  <span class="tk-p">PORT</span>: <span class="tk-f">port</span>({ <span class="tk-k">default</span>: <span class="tk-n">3000</span> }),
+  <span class="tk-p">DATABASE_URL</span>: <span class="tk-f">url</span>(),
+  <span class="tk-p">API_KEY</span>: <span class="tk-f">str</span>({ <span class="tk-p">secret</span>: <span class="tk-n">true</span> }),
+});</code></pre></div>
+        </div>
+        <div class="chip-float chip-a" aria-hidden="true"><span class="tile teal"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span>PORT: 8080 <small>number</small></div>
+        <div class="chip-float chip-b" aria-hidden="true"><span class="tile violet"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M11 15.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M12 15.5v2"/></svg></span>API_KEY: [secret]</div>
+        <div class="chip-float chip-c" aria-hidden="true"><span class="tile rose"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M3 5.5l1.5 1.5 3-3"/><path d="M3 12l1.5 1.5 3-3"/><rect x="3.5" y="16.5" width="4" height="4" rx="1"/><path d="M11 5.5h10"/><path d="M11 12h10"/><path d="M11 18.5h10"/></svg></span><small>3 problemas, 1 throw</small></div>
+      </div>
+    </div>
+    <div class="stats" data-reveal>
+      <div class="stat"><b><span data-count="2.6" data-decimals="1">2.6</span><em>kB</em></b><span>minificado y con gzip, toda la biblioteca</span></div>
+      <div class="stat"><b data-count="0">0</b><span>dependencias en tiempo de ejecución</span></div>
+      <div class="stat"><b data-count="12">12</b><span>validadores, un env()</span></div>
+      <div class="stat"><b data-count="183">183</b><span>pruebas, 100% de líneas cubiertas</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="playground" class="section band" aria-labelledby="play-title">
+  <div class="band-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 9l3 3-3 3"/><path d="M12 15h6"/></svg></span>Playground</span>
+      <h2 id="play-title" class="h2">Edita el .env y mira cómo lo siguen los tipos</h2>
+      <p class="lead">Aquí se ejecuta la biblioteca real, en tu navegador, con el esquema de ejemplo. Rompe algo y el informe de errores se actualiza mientras escribes.</p>
+    </div>
+    <div class="play" v-data="playground()" data-reveal>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="ytablist" role="tablist" aria-label="Archivo .env">
+            <button type="button" class="ytab" role="tab" id="in-tab-0" aria-controls="in-panel-0" :aria-selected="left === 0 ? 'true' : 'false'" aria-selected="true" :tabindex="left === 0 ? '0' : '-1'" @click="left = 0" @keydown="leftKey($event, 0)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/></svg>Archivo .env</button>
+            <button type="button" class="ytab" role="tab" id="in-tab-1" aria-controls="in-panel-1" :aria-selected="left === 1 ? 'true' : 'false'" aria-selected="false" :tabindex="left === 1 ? '0' : '-1'" tabindex="-1" @click="left = 1" @keydown="leftKey($event, 1)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M8 6l-6 6 6 6"/><path d="M16 6l6 6-6 6"/></svg>Esquema</button>
+          </div>
+        </div>
+        <div id="in-panel-0" role="tabpanel" aria-labelledby="in-tab-0" v-show="left === 0" class="panel-stack">
+          <div class="ysegs" role="radiogroup" aria-label="Cargar un ejemplo">
+            <button type="button" class="seg" role="radio" v-for="(p, i) in presets" :aria-checked="preset === p.id ? 'true' : 'false'" :tabindex="(preset === p.id || (preset === '' && i === 0)) ? '0' : '-1'" @click="load(p.id)" @keydown="presetKey($event, i)" v-text="p.label"></button>
+          </div>
+          <div class="editor">
+            <pre class="editor-gutter" aria-hidden="true" v-text="lineNumbers">1</pre>
+            <div class="editor-body">
+              <pre class="editor-hl" aria-hidden="true" v-html="highlighted"></pre>
+              <textarea class="editor-input" v-model="src" @input="edited()" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Archivo .env" aria-describedby="editor-help"></textarea>
+            </div>
+          </div>
+          <p id="editor-help" class="sr-only">Tab inserta dos espacios. Pulsa Escape y luego Tab para salir del editor.</p>
+        </div>
+        <div id="in-panel-1" role="tabpanel" aria-labelledby="in-tab-1" v-show="left === 1" style="display:none"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">schema.ts</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15</pre><pre class="code" tabindex="0"><code><span class="tk-k">const</span> config = <span class="tk-f">env</span>({
+  <span class="tk-p">PORT</span>: <span class="tk-f">port</span>({ <span class="tk-k">default</span>: <span class="tk-n">3000</span> }),
+  <span class="tk-p">DEBUG</span>: <span class="tk-f">bool</span>({ <span class="tk-k">default</span>: <span class="tk-n">false</span> }),
+  <span class="tk-p">DATABASE_URL</span>: <span class="tk-f">url</span>({
+    <span class="tk-p">protocols</span>: [<span class="tk-s">'postgres'</span>, <span class="tk-s">'postgresql'</span>],
+    <span class="tk-p">description</span>: <span class="tk-s">'Postgres connection string'</span>,
+  }),
+  <span class="tk-p">NODE_ENV</span>: <span class="tk-f">oneOf</span>([<span class="tk-s">'development'</span>, <span class="tk-s">'production'</span>, <span class="tk-s">'test'</span>]),
+  <span class="tk-p">API_KEY</span>: <span class="tk-f">str</span>({ <span class="tk-p">secret</span>: <span class="tk-n">true</span>, <span class="tk-p">minLength</span>: <span class="tk-n">16</span> }),
+  <span class="tk-p">TAGS</span>: <span class="tk-f">list</span>(<span class="tk-f">str</span>(), { <span class="tk-p">optional</span>: <span class="tk-n">true</span> }),
+  <span class="tk-p">RATIO</span>: <span class="tk-f">num</span>({ <span class="tk-p">min</span>: <span class="tk-n">0</span>, <span class="tk-p">max</span>: <span class="tk-n">1</span>, <span class="tk-k">default</span>: <span class="tk-n">0.5</span> }),
+  <span class="tk-p">START</span>: <span class="tk-f">date</span>({ <span class="tk-p">devDefault</span>: <span class="tk-k">new</span> <span class="tk-f">Date</span>(<span class="tk-s">'2024-01-01T00:00:00Z'</span>) }),
+  <span class="tk-p">CONFIG</span>: <span class="tk-f">json</span>({ <span class="tk-p">optional</span>: <span class="tk-n">true</span> }),
+  <span class="tk-p">ADMIN_EMAIL</span>: <span class="tk-f">email</span>({ <span class="tk-p">example</span>: <span class="tk-s">'ops@example.com'</span> }),
+}, { <span class="tk-p">source</span>: parsedDotenv });</code></pre></div></div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="ytablist" role="tablist" aria-label="Resultado tipado">
+            <button type="button" class="ytab" role="tab" v-for="(name, i) in tabs" :id="'out-tab-' + i" aria-controls="out-panel" :aria-selected="tab === i ? 'true' : 'false'" :tabindex="tab === i ? '0' : '-1'" @click="select(i)" @keydown="tabKey($event, i)"><span v-text="name"></span><span class="count" v-if="i === 1 && problems > 0" v-text="problems"></span></button>
+          </div>
+          <span class="play-status" :class="ok ? 'ok' : 'err'" role="status" aria-live="polite"><span v-if="ok"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12l3 3 6-6"/></svg></span><span v-else><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v5"/><path d="M12 16.5h.01"/></svg></span><span v-text="status"></span></span>
+        </div>
+        <div id="out-panel" class="out" role="tabpanel" :aria-labelledby="'out-tab-' + tab" tabindex="0">
+          <div v-if="tab === 0">
+            <div class="out-rows" v-if="ok">
+              <div class="out-row" v-for="(row, i) in rows" :key="row.key" :style="'animation-delay:' + (i * 30) + 'ms'">
+                <span class="k" v-text="row.key"></span>
+                <span class="v" :class="{ secret: row.secret }"><span v-text="row.value"></span><em class="from" v-if="row.from" v-text="row.from"></em></span>
+                <span class="t" v-text="row.type"></span>
+              </div>
+            </div>
+            <div class="out-empty" v-else>
+              <svg class="art art-spot" viewBox="0 0 220 150" aria-hidden="true" focusable="false">
+  <rect x="44" y="14" width="132" height="126" rx="14" class="s-paper"/>
+  <rect x="84" y="6" width="52" height="18" rx="7" class="s-clip"/>
+  <g transform="translate(60 40)"><circle cx="8" cy="8" r="8" class="s-ok"/><path d="M4 8.5l2.8 2.8L12 5.6" class="s-mark"/><rect x="24" y="3" width="58" height="5" rx="2.5" class="s-line"/><rect x="24" y="11" width="36" height="3.5" rx="1.75" class="s-line-soft"/></g><g transform="translate(60 64)"><circle cx="8" cy="8" r="8" class="s-bad"/><path d="M5 5l6 6M11 5l-6 6" class="s-mark"/><rect x="24" y="3" width="74" height="5" rx="2.5" class="s-line"/><rect x="24" y="11" width="50" height="3.5" rx="1.75" class="s-line-soft"/></g><g transform="translate(60 88)"><circle cx="8" cy="8" r="8" class="s-ok"/><path d="M4 8.5l2.8 2.8L12 5.6" class="s-mark"/><rect x="24" y="3" width="58" height="5" rx="2.5" class="s-line"/><rect x="24" y="11" width="36" height="3.5" rx="1.75" class="s-line-soft"/></g><g transform="translate(60 112)"><circle cx="8" cy="8" r="8" class="s-bad"/><path d="M5 5l6 6M11 5l-6 6" class="s-mark"/><rect x="24" y="3" width="74" height="5" rx="2.5" class="s-line"/><rect x="24" y="11" width="50" height="3.5" rx="1.75" class="s-line-soft"/></g>
+  <path class="s-spark" style="animation-delay:0.4s" transform="translate(190 30) scale(0.55)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/><path class="s-spark" style="animation-delay:1.4s" transform="translate(28 112) scale(0.4)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/>
+</svg>
+              <span v-text="status"></span>
+              <button type="button" class="seg" @click="select(1)">Informe de errores <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><style>[dir=rtl] .gf-rtl,.gf-rtl:dir(rtl){transform:scaleX(-1)}</style><path d="M4 12h16"/><path d="M14 6l6 6-6 6"/></svg></button>
+            </div>
+          </div>
+          <div v-if="tab === 1">
+            <pre v-if="!ok" v-html="report"></pre>
+            <div class="out-empty" v-else><svg class="art art-spot" viewBox="0 0 220 150" aria-hidden="true" focusable="false">
+  <g transform="translate(18 44)"><rect width="78" height="34" rx="9" class="s-tag-str"/><text x="39" y="22" text-anchor="middle" class="s-mono">"3000"</text></g>
+  <path d="M104 61 H126" class="s-arrow"/><path d="M120 54 L128 61 L120 68" class="s-arrow"/>
+  <g transform="translate(134 44)"><rect width="70" height="34" rx="9" class="s-tag-num"/><text x="35" y="22" text-anchor="middle" class="s-mono s-mono-strong">3000</text></g>
+  <g transform="translate(134 88)"><rect width="70" height="22" rx="7" class="s-type"/><text x="35" y="15" text-anchor="middle" class="s-mono s-small">number</text></g>
+  <g transform="translate(18 88)"><rect width="78" height="22" rx="7" class="s-type-soft"/><text x="39" y="15" text-anchor="middle" class="s-mono s-small">string</text></g>
+  <path class="s-spark" style="animation-delay:0.8s" transform="translate(118 30) scale(0.5)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/>
+</svg><span>Sin errores. Rompe una línea en el editor para ver el informe.</span></div>
+          </div>
+          <div v-if="tab === 2"><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13</pre><pre class="code" tabindex="0"><code><span class="tk-c">// typeof config, inferred with no annotations</span>
+<span class="tk-k">type</span> Config = {
+  <span class="tk-k">readonly</span> <span class="tk-p">PORT</span>: number;
+  <span class="tk-k">readonly</span> <span class="tk-p">DEBUG</span>: boolean;
+  <span class="tk-k">readonly</span> <span class="tk-p">DATABASE_URL</span>: string;
+  <span class="tk-k">readonly</span> <span class="tk-p">NODE_ENV</span>: <span class="tk-s">'development'</span> | <span class="tk-s">'production'</span> | <span class="tk-s">'test'</span>;
+  <span class="tk-k">readonly</span> <span class="tk-p">API_KEY</span>: string;
+  <span class="tk-k">readonly</span> <span class="tk-p">TAGS</span>: <span class="tk-k">readonly</span> string[] | <span class="tk-n">undefined</span>;
+  <span class="tk-k">readonly</span> <span class="tk-p">RATIO</span>: number;
+  <span class="tk-k">readonly</span> <span class="tk-p">START</span>: Date;
+  <span class="tk-k">readonly</span> <span class="tk-p">CONFIG</span>: unknown;
+  <span class="tk-k">readonly</span> <span class="tk-p">ADMIN_EMAIL</span>: string;
+};</code></pre></div></div>
+        </div>
+        <p class="yhint"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M10.74 5.08C11.15 5.03 11.57 5 12 5C16 5 19.5 7.33 22 12C21.47 12.98 20.9 13.86 20.29 14.64"/><path d="M13.26 18.92C12.85 18.97 12.43 19 12 19C8 19 4.5 16.67 2 12C2.53 11.02 3.1 10.14 3.71 9.36"/><path d="M3 3l18 18"/></svg><span>Los valores secretos siguen ocultos cuando el objeto se registra en el log o se serializa. Tu código sigue teniendo el valor real.</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="why-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile rose"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v5"/><path d="M12 16.5h.01"/></svg></span>Por qué existe</span>
+      <h2 id="why-title" class="h2">La configuración falla en el peor momento</h2>
+    </div>
+    <div class="cols cols-3 mt-l">
+      <article class="card" data-reveal style="--i:0"><span class="tile rose"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M3 5.5l1.5 1.5 3-3"/><path d="M3 12l1.5 1.5 3-3"/><rect x="3.5" y="16.5" width="4" height="4" rx="1"/><path d="M11 5.5h10"/><path d="M11 12h10"/><path d="M11 18.5h10"/></svg></span><h3>Un error cada vez</h3><p>Casi todas las soluciones se caen con la primera variable que falta. La corriges, vuelves a desplegar y aparece la siguiente. envyak revisa el esquema completo y enumera cada problema con una pista para arreglarlo.</p></article>
+      <article class="card" data-reveal style="--i:1"><span class="tile violet"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M10.74 5.08C11.15 5.03 11.57 5 12 5C16 5 19.5 7.33 22 12C21.47 12.98 20.9 13.86 20.29 14.64"/><path d="M13.26 18.92C12.85 18.97 12.43 19 12 19C8 19 4.5 16.67 2 12C2.53 11.02 3.1 10.14 3.71 9.36"/><path d="M3 3l18 18"/></svg></span><h3>Secretos en los logs</h3><p>Una validación que imprime el valor rechazado puede filtrar una clave de API a tu sistema de logs. Las variables marcadas como secretas nunca se imprimen, ni en los errores ni cuando el objeto de configuración acaba en el log.</p></article>
+      <article class="card" data-reveal style="--i:2"><span class="tile sky"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 7V4h14v3"/><path d="M12 4v16"/><path d="M9 20h6"/></svg></span><h3>Cadenas que fingen ser números</h3><p>process.env solo guarda cadenas. envyak te da números, booleanos, URLs, listas, JSON y fechas, con tipos inferidos con exactitud: optional significa T | undefined, default significa T.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="section band" aria-labelledby="how-title">
+  <div class="band-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile teal"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M3 5.5l1.5 1.5 3-3"/><path d="M3 12l1.5 1.5 3-3"/><rect x="3.5" y="16.5" width="4" height="4" rx="1"/><path d="M11 5.5h10"/><path d="M11 12h10"/><path d="M11 18.5h10"/></svg></span>Cómo se hace</span>
+      <h2 id="how-title" class="h2">Cómo validar variables de entorno en Node.js</h2>
+      <p class="lead">Tres pasos, sin archivos de configuración y sin una biblioteca de esquemas que aprender.</p>
+    </div>
+    <ol class="ysteps mt-l">
+      <li class="card static ystep" data-reveal style="--i:0">
+        <span class="ystep-n" aria-hidden="true">1</span><h3>Instala el paquete</h3><p>Un solo paquete sin dependencias. Incluye ESM, CommonJS y sus propios tipos.</p>
+        <div class="install ystep-install" v-data="copier('npm i envyak')">
+          <span><span class="dollar">$</span> npm i envyak</span>
+          <button type="button" class="ycopy" :class="{ done: done }" @click="copy()" aria-label="Copiar el comando de instalación"><span v-show="!done"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></span><span v-show="done" style="display:none"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></span></button>
+        </div>
+      </li>
+      <li class="card static ystep" data-reveal style="--i:1">
+        <span class="ystep-n" aria-hidden="true">2</span><h3>Describe cada variable</h3><p>Elige un validador para cada clave y añade un default, un example o secret: true cuando ayude.</p>
+        <div class="win ystep-win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">config.js</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7</pre><pre class="code" tabindex="0"><code><span class="tk-k">import</span> { env, port, url, str } <span class="tk-k">from</span> <span class="tk-s">'envyak'</span>;
+
+<span class="tk-k">export</span> <span class="tk-k">const</span> config = <span class="tk-f">env</span>({
+  <span class="tk-p">PORT</span>: <span class="tk-f">port</span>({ <span class="tk-k">default</span>: <span class="tk-n">3000</span> }),
+  <span class="tk-p">DATABASE_URL</span>: <span class="tk-f">url</span>(),
+  <span class="tk-p">API_KEY</span>: <span class="tk-f">str</span>({ <span class="tk-p">secret</span>: <span class="tk-n">true</span> }),
+});</code></pre></div></div>
+      </li>
+      <li class="card static ystep" data-reveal style="--i:2">
+        <span class="ystep-n" aria-hidden="true">3</span><h3>Importa la configuración tipada</h3><p>Lee config.PORT como número en cualquier parte de tu app. Si algo falla, el arranque se detiene con un informe claro.</p>
+        <div class="win ystep-win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">server.js</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4</pre><pre class="code" tabindex="0"><code><span class="tk-k">import</span> { config } <span class="tk-k">from</span> <span class="tk-s">'./config.js'</span>;
+
+server.<span class="tk-f">listen</span>(config.PORT);
+<span class="tk-c">// config.PORT is a number, typed as number</span></code></pre></div></div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="features" class="section" aria-labelledby="feat-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M10 5Q10.96 12.04 18 13Q10.96 13.96 10 21Q9.04 13.96 2 13Q9.04 12.04 10 5Z"/><path d="M19 2Q19.36 4.64 22 5Q19.36 5.36 19 8Q18.64 5.36 16 5Q18.64 4.64 19 2Z"/></svg></span>Funciones</span>
+      <h2 id="feat-title" class="h2">Tan pequeño que lo olvidarás, tan estricto que te fiarás</h2>
+    </div>
+    <div class="bento">
+      <article class="card b-big" data-reveal style="--i:0">
+        <span class="tile rose"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M3 5.5l1.5 1.5 3-3"/><path d="M3 12l1.5 1.5 3-3"/><rect x="3.5" y="16.5" width="4" height="4" rx="1"/><path d="M11 5.5h10"/><path d="M11 12h10"/><path d="M11 18.5h10"/></svg></span><h3>Todos los errores, un solo throw</h3><p>EnvError enumera cada variable ausente o inválida con lo que se esperaba, lo que llegó y cómo arreglarlo.</p>
+        <div class="win mini-report" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">EnvError</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5</pre><pre class="code" tabindex="0"><code><span class="tk-n">3 environment variables are missing or invalid:</span>
+
+  <span class="tk-key">DATABASE_URL</span>  is missing
+  <span class="tk-key">PORT</span>          expected a port number from 1 to 65535, <span class="tk-bad">got &quot;70000&quot;</span>
+  <span class="tk-key">API_KEY</span>       expected a string of at least 32 characters, <span class="tk-bad">got a secret value (hidden)</span></code></pre></div></div>
+        <svg class="art art-spot" viewBox="0 0 220 150" aria-hidden="true" focusable="false">
+  <rect x="44" y="14" width="132" height="126" rx="14" class="s-paper"/>
+  <rect x="84" y="6" width="52" height="18" rx="7" class="s-clip"/>
+  <g transform="translate(60 40)"><circle cx="8" cy="8" r="8" class="s-ok"/><path d="M4 8.5l2.8 2.8L12 5.6" class="s-mark"/><rect x="24" y="3" width="58" height="5" rx="2.5" class="s-line"/><rect x="24" y="11" width="36" height="3.5" rx="1.75" class="s-line-soft"/></g><g transform="translate(60 64)"><circle cx="8" cy="8" r="8" class="s-bad"/><path d="M5 5l6 6M11 5l-6 6" class="s-mark"/><rect x="24" y="3" width="74" height="5" rx="2.5" class="s-line"/><rect x="24" y="11" width="50" height="3.5" rx="1.75" class="s-line-soft"/></g><g transform="translate(60 88)"><circle cx="8" cy="8" r="8" class="s-ok"/><path d="M4 8.5l2.8 2.8L12 5.6" class="s-mark"/><rect x="24" y="3" width="58" height="5" rx="2.5" class="s-line"/><rect x="24" y="11" width="36" height="3.5" rx="1.75" class="s-line-soft"/></g><g transform="translate(60 112)"><circle cx="8" cy="8" r="8" class="s-bad"/><path d="M5 5l6 6M11 5l-6 6" class="s-mark"/><rect x="24" y="3" width="74" height="5" rx="2.5" class="s-line"/><rect x="24" y="11" width="50" height="3.5" rx="1.75" class="s-line-soft"/></g>
+  <path class="s-spark" style="animation-delay:0.4s" transform="translate(190 30) scale(0.55)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/><path class="s-spark" style="animation-delay:1.4s" transform="translate(28 112) scale(0.4)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/>
+</svg>
+      </article>
+      <article class="card b-wide" data-reveal style="--i:1">
+        <span class="tile violet"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><path d="M11 15.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M12 15.5v2"/></svg></span><h3>Los secretos siguen siendo secretos</h3><p>secret: true oculta el valor en los errores, en toString, JSON.stringify y util.inspect, en Node, Bun y Deno.</p>
+        <div class="chips"><span class="chip masked">API_KEY: <b>[secret]</b></span><span class="chip">String(config)</span><span class="chip">JSON.stringify</span><span class="chip">util.inspect</span><span class="chip">EnvError</span></div>
+      </article>
+      <article class="card" data-reveal style="--i:2">
+        <span class="tile sky"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 7V4h14v3"/><path d="M12 4v16"/><path d="M9 20h6"/></svg></span><h3>Inferencia exacta</h3><p>Sin genéricos que escribir. oneOf da una unión de literales, list da un array readonly y optional solo añade undefined cuando no hay valor de respaldo.</p>
+        <svg class="art art-spot" viewBox="0 0 220 150" aria-hidden="true" focusable="false">
+  <g transform="translate(18 44)"><rect width="78" height="34" rx="9" class="s-tag-str"/><text x="39" y="22" text-anchor="middle" class="s-mono">"3000"</text></g>
+  <path d="M104 61 H126" class="s-arrow"/><path d="M120 54 L128 61 L120 68" class="s-arrow"/>
+  <g transform="translate(134 44)"><rect width="70" height="34" rx="9" class="s-tag-num"/><text x="35" y="22" text-anchor="middle" class="s-mono s-mono-strong">3000</text></g>
+  <g transform="translate(134 88)"><rect width="70" height="22" rx="7" class="s-type"/><text x="35" y="15" text-anchor="middle" class="s-mono s-small">number</text></g>
+  <g transform="translate(18 88)"><rect width="78" height="22" rx="7" class="s-type-soft"/><text x="39" y="15" text-anchor="middle" class="s-mono s-small">string</text></g>
+  <path class="s-spark" style="animation-delay:0.8s" transform="translate(118 30) scale(0.5)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/>
+</svg>
+      </article>
+      <article class="card" data-reveal style="--i:3">
+        <span class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M19.5 4.5C13 5 8.5 9 8 16c7-.5 11-5 11.5-11.5Z"/><path d="M3 21L15 9"/></svg></span><h3>Cero dependencias</h3><p>2.6 kB minificado y con gzip para toda la biblioteca, y menos cuando tu bundler descarta los validadores que no importas.</p>
+        <div class="big-num"><span data-count="2.6" data-decimals="1">2.6</span> kB</div>
+      </article>
+      <article class="card" data-reveal style="--i:4">
+        <span class="tile teal"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M17.25 19.5H6.25A4 4 0 0 1 5.35 11.6A6 6 0 1 1 17.25 10.5A4.5 4.5 0 0 1 17.25 19.5Z"/><path d="M8.79 10.07A2.5 2.5 0 0 1 11.25 8"/></svg></span><h3>Cualquier entorno</h3><p>Lee process.env por defecto, recurre a Deno.env y acepta cualquier objeto como fuente: bindings de Workers, import.meta.env, un archivo ya leído.</p>
+        <svg class="art art-spot" viewBox="0 0 220 150" aria-hidden="true" focusable="false">
+  <g class="s-float" style="animation-delay:0s"><rect x="30" y="92" width="48" height="40" rx="9" class="s-box s-box-0"/><rect x="30" y="92" width="48" height="9" rx="4" class="s-box-top"/><text x="54" y="121" text-anchor="middle" class="s-mono s-small s-on-box">node</text></g><g class="s-float" style="animation-delay:-0.7s"><rect x="86" y="92" width="48" height="40" rx="9" class="s-box s-box-1"/><rect x="86" y="92" width="48" height="9" rx="4" class="s-box-top"/><text x="110" y="121" text-anchor="middle" class="s-mono s-small s-on-box">bun</text></g><g class="s-float" style="animation-delay:-1.4s"><rect x="142" y="92" width="48" height="40" rx="9" class="s-box s-box-2"/><rect x="142" y="92" width="48" height="9" rx="4" class="s-box-top"/><text x="166" y="121" text-anchor="middle" class="s-mono s-small s-on-box">deno</text></g><g class="s-float" style="animation-delay:-2.0999999999999996s"><rect x="58" y="46" width="48" height="40" rx="9" class="s-box s-box-3"/><rect x="58" y="46" width="48" height="9" rx="4" class="s-box-top"/><text x="82" y="75" text-anchor="middle" class="s-mono s-small s-on-box">edge</text></g><g class="s-float" style="animation-delay:-2.8s"><rect x="114" y="46" width="48" height="40" rx="9" class="s-box s-box-4"/><rect x="114" y="46" width="48" height="9" rx="4" class="s-box-top"/><text x="138" y="75" text-anchor="middle" class="s-mono s-small s-on-box">web</text></g>
+</svg>
+      </article>
+      <article class="card" data-reveal style="--i:5">
+        <span class="tile lime"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="7"/><circle cx="15" cy="12" r="3"/></svg></span><h3>Estricto a propósito</h3><p>bool acepta exactamente true, false, 1, 0, yes, no, on y off. Los números rechazan el hexadecimal e Infinity. Las fechas tienen que existir en el calendario.</p>
+        <div class="chips"><span class="chip on">yes</span><span class="chip on">ON</span><span class="chip on">0</span><span class="chip off">y</span><span class="chip off">0x10</span><span class="chip off">02-30</span></div>
+      </article>
+      <article class="card" data-reveal style="--i:6">
+        <span class="tile slate"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><rect x="3" y="2" width="18" height="8" rx="2"/><rect x="3" y="14" width="18" height="8" rx="2"/><path d="M7 6h.01"/><path d="M7 18h.01"/></svg></span><h3>Valores para desarrollo</h3><p>devDefault rellena un valor mientras desarrollas y hace que la variable sea obligatoria cuando NODE_ENV es production.</p>
+        <div class="split"><div><b>dev</b>START = 2024-01-01</div><div><b>prod</b>START <span class="bad">is missing</span></div></div>
+      </article>
+      <article class="card" data-reveal style="--i:7">
+        <span class="tile violet"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 2l8 3v6.5c0 4.8-3.3 8.6-8 10.5-4.7-1.9-8-5.7-8-10.5V5Z"/><path d="M8.5 12l2.5 2.5 5-5"/></svg></span><h3>Resultado congelado</h3><p>El objeto de configuración, sus listas y sus valores JSON están congelados, así que nada reescribe tu configuración en tiempo de ejecución.</p>
+        <svg class="art art-spot" viewBox="0 0 220 150" aria-hidden="true" focusable="false">
+  <rect x="40" y="18" width="140" height="116" rx="20" class="s-vault"/>
+  <rect x="52" y="30" width="116" height="92" rx="14" class="s-vault-in"/>
+  <circle cx="110" cy="76" r="30" class="s-dial"/>
+  <g class="s-dial-spin"><circle cx="110" cy="76" r="20" class="s-dial-in"/><rect x="108.5" y="52" width="3" height="9" rx="1.5" class="s-dial-tick" transform="rotate(0 110 76)"/><rect x="108.5" y="52" width="3" height="9" rx="1.5" class="s-dial-tick" transform="rotate(60 110 76)"/><rect x="108.5" y="52" width="3" height="9" rx="1.5" class="s-dial-tick" transform="rotate(120 110 76)"/><rect x="108.5" y="52" width="3" height="9" rx="1.5" class="s-dial-tick" transform="rotate(180 110 76)"/><rect x="108.5" y="52" width="3" height="9" rx="1.5" class="s-dial-tick" transform="rotate(240 110 76)"/><rect x="108.5" y="52" width="3" height="9" rx="1.5" class="s-dial-tick" transform="rotate(300 110 76)"/></g>
+  <circle cx="110" cy="76" r="5" class="s-dial-hub"/>
+  <rect x="58" y="128" width="104" height="18" rx="9" class="s-chip"/>
+  <circle cx="78" cy="137" r="3.2" class="s-dot"/><circle cx="91" cy="137" r="3.2" class="s-dot"/><circle cx="104" cy="137" r="3.2" class="s-dot"/><circle cx="117" cy="137" r="3.2" class="s-dot"/><circle cx="130" cy="137" r="3.2" class="s-dot"/><circle cx="143" cy="137" r="3.2" class="s-dot"/>
+</svg>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="api" class="section band" aria-labelledby="api-title">
+  <div class="band-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile sky"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v4a3 3 0 0 1-3 3 3 3 0 0 1 3 3v4a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v4a3 3 0 0 0 3 3 3 3 0 0 0-3 3v4a2 2 0 0 1-2 2h-1"/></svg></span>API</span>
+      <h2 id="api-title" class="h2">Doce validadores y una función</h2>
+      <p class="lead">Todos los validadores aceptan las opciones comunes default, devDefault, optional, description, example y secret.</p>
+    </div>
+    <div class="cols cols-2-lg mt-l">
+      <div class="table-wrap" data-reveal>
+        <table class="table-yak">
+          <thead><tr><th scope="col">Validador</th><th scope="col">Acepta</th><th scope="col">Tipo</th></tr></thead>
+          <tbody>
+            <tr><td><code>str()</code></td><td>cualquier cadena no vacía, minLength, maxLength, pattern</td><td><code>string</code></td></tr>
+            <tr><td><code>num()</code></td><td>número decimal finito, min, max</td><td><code>number</code></td></tr>
+            <tr><td><code>int()</code></td><td>entero seguro en base 10, min, max</td><td><code>number</code></td></tr>
+            <tr><td><code>port()</code></td><td>entero de 1 a 65535</td><td><code>number</code></td></tr>
+            <tr><td><code>bool()</code></td><td>true false 1 0 yes no on off, sin distinguir mayúsculas</td><td><code>boolean</code></td></tr>
+            <tr><td><code>url()</code></td><td>URL absoluta, protocols opcional</td><td><code>string</code></td></tr>
+            <tr><td><code>email()</code></td><td>una @, sin espacios, un punto en el dominio</td><td><code>string</code></td></tr>
+            <tr><td><code>oneOf([...])</code></td><td>una de las cadenas de la lista</td><td><code>'a' | 'b'</code></td></tr>
+            <tr><td><code>list(item)</code></td><td>elementos separados, cada uno pasa por un validador</td><td><code>readonly T[]</code></td></tr>
+            <tr><td><code>json&lt;T&gt;()</code></td><td>cualquier texto JSON, congelado en profundidad</td><td><code>T</code></td></tr>
+            <tr><td><code>date()</code></td><td>fecha o fecha y hora ISO 8601</td><td><code>Date</code></td></tr>
+            <tr><td><code>custom(fn)</code></td><td>lo que devuelva tu función</td><td><code>R</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cols" data-reveal style="--i:1">
+        <div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">config.ts</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13</pre><pre class="code" tabindex="0"><code><span class="tk-k">import</span> { env, port, bool, url, oneOf, str } <span class="tk-k">from</span> <span class="tk-s">'envyak'</span>;
+
+<span class="tk-k">export</span> <span class="tk-k">const</span> config = <span class="tk-f">env</span>({
+  <span class="tk-p">PORT</span>: <span class="tk-f">port</span>({ <span class="tk-k">default</span>: <span class="tk-n">3000</span> }),
+  <span class="tk-p">DEBUG</span>: <span class="tk-f">bool</span>({ <span class="tk-k">default</span>: <span class="tk-n">false</span> }),
+  <span class="tk-p">DATABASE_URL</span>: <span class="tk-f">url</span>(),
+  <span class="tk-p">NODE_ENV</span>: <span class="tk-f">oneOf</span>([<span class="tk-s">'development'</span>, <span class="tk-s">'production'</span>, <span class="tk-s">'test'</span>]),
+  <span class="tk-p">API_KEY</span>: <span class="tk-f">str</span>({ <span class="tk-p">secret</span>: <span class="tk-n">true</span> }),
+});
+
+config.PORT;     <span class="tk-c">// number</span>
+config.NODE_ENV; <span class="tk-c">// 'development' | 'production' | 'test'</span>
+<span class="tk-f">String</span>(config);  <span class="tk-c">// {&quot;PORT&quot;:3000,...,&quot;API_KEY&quot;:&quot;[secret]&quot;}</span></code></pre></div></div>
+        <div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">terminal</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8</pre><pre class="code" tabindex="0"><code><span class="tk-n">EnvError: 3 environment variables are missing or invalid:</span>
+
+  <span class="tk-key">DATABASE_URL</span>  is missing
+                <span class="tk-fix">fix: set DATABASE_URL, for example DATABASE_URL=https://example.com</span>
+  <span class="tk-key">PORT</span>          expected a port number from 1 to 65535, <span class="tk-bad">got &quot;70000&quot;</span>
+                <span class="tk-fix">fix: set PORT, for example PORT=3000</span>
+  <span class="tk-key">API_KEY</span>       expected a string of at least 32 characters, <span class="tk-bad">got a secret value (hidden)</span>
+                <span class="tk-fix">fix: set API_KEY to a string of at least 32 characters</span></code></pre></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="ex-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile teal"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 2c3 2.5 4.5 6 4.5 10v5h-9v-5c0-4 1.5-7.5 4.5-10Z"/><path d="M11 9.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M7.5 13L4.5 16v4l3-2.5"/><path d="M16.5 13l3 3v4l-3-2.5"/><path d="M10 20.5l2 1.5 2-1.5"/></svg></span>En todas partes</span>
+      <h2 id="ex-title" class="h2">El mismo esquema en cualquier entorno</h2>
+    </div>
+    <div class="mt-l" v-data="tabs(5)" data-reveal>
+      <div class="ytablist" role="tablist" aria-label="El mismo esquema en cualquier entorno">
+        <button type="button" class="ytab" role="tab" id="ex-tab-0" aria-controls="ex-panel-0" :aria-selected="tab === 0 ? 'true' : 'false'" aria-selected="true" :tabindex="tab === 0 ? '0' : '-1'" @click="select(0)" @keydown="key($event, 0)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><rect x="3" y="2" width="18" height="8" rx="2"/><rect x="3" y="14" width="18" height="8" rx="2"/><path d="M7 6h.01"/><path d="M7 18h.01"/></svg>Node.js</button>
+        <button type="button" class="ytab" role="tab" id="ex-tab-1" aria-controls="ex-panel-1" :aria-selected="tab === 1 ? 'true' : 'false'" aria-selected="false" :tabindex="tab === 1 ? '0' : '-1'" tabindex="-1" @click="select(1)" @keydown="key($event, 1)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M13.5 2L4 14h7l-1.5 8L20 10h-7Z"/></svg>Bun</button>
+        <button type="button" class="ytab" role="tab" id="ex-tab-2" aria-controls="ex-panel-2" :aria-selected="tab === 2 ? 'true' : 'false'" aria-selected="false" :tabindex="tab === 2 ? '0' : '-1'" tabindex="-1" @click="select(2)" @keydown="key($event, 2)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 2l8 3v6.5c0 4.8-3.3 8.6-8 10.5-4.7-1.9-8-5.7-8-10.5V5Z"/><path d="M8.5 12l2.5 2.5 5-5"/></svg>Deno</button>
+        <button type="button" class="ytab" role="tab" id="ex-tab-3" aria-controls="ex-panel-3" :aria-selected="tab === 3 ? 'true' : 'false'" aria-selected="false" :tabindex="tab === 3 ? '0' : '-1'" tabindex="-1" @click="select(3)" @keydown="key($event, 3)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M17.25 19.5H6.25A4 4 0 0 1 5.35 11.6A6 6 0 1 1 17.25 10.5A4.5 4.5 0 0 1 17.25 19.5Z"/><path d="M8.79 10.07A2.5 2.5 0 0 1 11.25 8"/></svg>Workers</button>
+        <button type="button" class="ytab" role="tab" id="ex-tab-4" aria-controls="ex-panel-4" :aria-selected="tab === 4 ? 'true' : 'false'" aria-selected="false" :tabindex="tab === 4 ? '0' : '-1'" tabindex="-1" @click="select(4)" @keydown="key($event, 4)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 2.5l9 5-9 5-9-5Z"/><path d="M3 12l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/></svg>Vite</button>
+      </div>
+      <div class="mt-s">
+        <div id="ex-panel-0" role="tabpanel" aria-labelledby="ex-tab-0" v-show="tab === 0"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">server.js</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</pre><pre class="code" tabindex="0"><code><span class="tk-c">// node --env-file=.env server.js</span>
+<span class="tk-k">import</span> { env, port, url, str, bool } <span class="tk-k">from</span> <span class="tk-s">'envyak'</span>;
+
+<span class="tk-k">export</span> <span class="tk-k">const</span> config = <span class="tk-f">env</span>({
+  <span class="tk-p">PORT</span>: <span class="tk-f">port</span>({ <span class="tk-k">default</span>: <span class="tk-n">3000</span> }),
+  <span class="tk-p">DATABASE_URL</span>: <span class="tk-f">url</span>({ <span class="tk-p">protocols</span>: [<span class="tk-s">'postgres'</span>, <span class="tk-s">'postgresql'</span>] }),
+  <span class="tk-p">SESSION_SECRET</span>: <span class="tk-f">str</span>({ <span class="tk-p">secret</span>: <span class="tk-n">true</span>, <span class="tk-p">minLength</span>: <span class="tk-n">32</span> }),
+  <span class="tk-p">DEBUG</span>: <span class="tk-f">bool</span>({ <span class="tk-p">devDefault</span>: <span class="tk-n">true</span>, <span class="tk-k">default</span>: <span class="tk-n">false</span> }),
+});
+
+<span class="tk-c">// CommonJS works too: const { env, port } = require('envyak');</span></code></pre></div></div></div>
+        <div id="ex-panel-1" role="tabpanel" aria-labelledby="ex-tab-1" v-show="tab === 1" style="display:none"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">index.ts</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9</pre><pre class="code" tabindex="0"><code><span class="tk-c">// Bun reads .env on its own</span>
+<span class="tk-k">import</span> { env, port, oneOf } <span class="tk-k">from</span> <span class="tk-s">'envyak'</span>;
+
+<span class="tk-k">const</span> config = <span class="tk-f">env</span>({
+  <span class="tk-p">PORT</span>: <span class="tk-f">port</span>({ <span class="tk-k">default</span>: <span class="tk-n">3000</span> }),
+  <span class="tk-p">LOG_LEVEL</span>: <span class="tk-f">oneOf</span>([<span class="tk-s">'debug'</span>, <span class="tk-s">'info'</span>, <span class="tk-s">'warn'</span>], { <span class="tk-k">default</span>: <span class="tk-s">'info'</span> }),
+});
+
+Bun.<span class="tk-f">serve</span>({ <span class="tk-p">port</span>: config.PORT, <span class="tk-p">fetch</span>: () =&gt; <span class="tk-k">new</span> <span class="tk-f">Response</span>(<span class="tk-s">'ok'</span>) });</code></pre></div></div></div>
+        <div id="ex-panel-2" role="tabpanel" aria-labelledby="ex-tab-2" v-show="tab === 2" style="display:none"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">main.ts</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9</pre><pre class="code" tabindex="0"><code><span class="tk-c">// deno run --allow-env --env-file server.ts</span>
+<span class="tk-k">import</span> { env, port, url } <span class="tk-k">from</span> <span class="tk-s">'npm:envyak'</span>;
+
+<span class="tk-k">const</span> config = <span class="tk-f">env</span>({
+  <span class="tk-p">PORT</span>: <span class="tk-f">port</span>({ <span class="tk-k">default</span>: <span class="tk-n">8000</span> }),
+  <span class="tk-p">UPSTREAM</span>: <span class="tk-f">url</span>({ <span class="tk-p">protocols</span>: [<span class="tk-s">'https'</span>] }),
+});
+
+Deno.<span class="tk-f">serve</span>({ <span class="tk-p">port</span>: config.PORT }, () =&gt; <span class="tk-f">fetch</span>(config.UPSTREAM));</code></pre></div></div></div>
+        <div id="ex-panel-3" role="tabpanel" aria-labelledby="ex-tab-3" v-show="tab === 3" style="display:none"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">worker.js</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</pre><pre class="code" tabindex="0"><code><span class="tk-c">// Workers have no process.env: pass the bindings as the source</span>
+<span class="tk-k">import</span> { env, url, str } <span class="tk-k">from</span> <span class="tk-s">'envyak'</span>;
+
+<span class="tk-k">export</span> <span class="tk-k">default</span> {
+  <span class="tk-k">async</span> <span class="tk-f">fetch</span>(request, bindings) {
+    <span class="tk-k">const</span> config = <span class="tk-f">env</span>(
+      { <span class="tk-p">API_URL</span>: <span class="tk-f">url</span>(), <span class="tk-p">API_TOKEN</span>: <span class="tk-f">str</span>({ <span class="tk-p">secret</span>: <span class="tk-n">true</span> }) },
+      { <span class="tk-p">source</span>: bindings },
+    );
+    <span class="tk-k">return</span> <span class="tk-f">fetch</span>(config.API_URL, {
+      <span class="tk-p">headers</span>: { <span class="tk-p">authorization</span>: <span class="tk-s">'Bearer '</span> + config.API_TOKEN },
+    });
+  },
+};</code></pre></div></div></div>
+        <div id="ex-panel-4" role="tabpanel" aria-labelledby="ex-tab-4" v-show="tab === 4" style="display:none"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">src/config.ts</span></div><div class="win-body"><pre class="win-gutter" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10</pre><pre class="code" tabindex="0"><code><span class="tk-c">// Client code: Vite exposes VITE_ variables on import.meta.env</span>
+<span class="tk-k">import</span> { env, url, bool } <span class="tk-k">from</span> <span class="tk-s">'envyak'</span>;
+
+<span class="tk-k">export</span> <span class="tk-k">const</span> config = <span class="tk-f">env</span>(
+  {
+    <span class="tk-p">VITE_API_URL</span>: <span class="tk-f">url</span>(),
+    <span class="tk-p">VITE_SHOW_BETA</span>: <span class="tk-f">bool</span>({ <span class="tk-k">default</span>: <span class="tk-n">false</span> }),
+  },
+  { <span class="tk-p">source</span>: <span class="tk-k">import</span>.meta.env },
+);</code></pre></div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bench" class="section band" aria-labelledby="bench-title">
+  <div class="band-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M4.21 18.5A9 9 0 1 1 19.79 18.5"/><path d="M12 14l4-4"/><path d="M11 14a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/></svg></span>Rendimiento</span>
+      <h2 id="bench-title" class="h2">Lo bastante rápido para cada arranque en frío</h2>
+      <p class="lead">Lectura de las mismas 8 variables, mediana de 5 ejecuciones. Más es mejor. Node v24.16.0 on Windows 10 x64, a modest desktop.</p>
+    </div>
+    <div class="card static mt-l" data-reveal><div class="bars" role="list"><div class="bar me" role="listitem">
+  <div class="bar-label">envyak<small>0.1.0</small></div>
+  <div class="bar-track" aria-label="envyak: 560.800 lecturas por segundo"><div class="bar-fill" style="--w:0.481"></div><span class="bar-value">560.800/s</span></div>
+</div>
+<div class="bar" role="listitem">
+  <div class="bar-label">@t3-oss/env-core + zod<small>0.13.11, zod 4.6.7</small></div>
+  <div class="bar-track" aria-label="@t3-oss/env-core + zod: 559.600 lecturas por segundo"><div class="bar-fill" style="--w:0.480"></div><span class="bar-value">559.600/s</span></div>
+</div>
+<div class="bar" role="listitem">
+  <div class="bar-label">envalid<small>9.0.0</small></div>
+  <div class="bar-track" aria-label="envalid: 92.400 lecturas por segundo"><div class="bar-fill" style="--w:0.079"></div><span class="bar-value">92.400/s</span></div>
+</div>
+<div class="bar" role="listitem">
+  <div class="bar-label">znv + zod<small>1.0.0, zod 4.6.7</small></div>
+  <div class="bar-track" aria-label="znv + zod: 44.000 lecturas por segundo"><div class="bar-fill" style="--w:0.038"></div><span class="bar-value">44.000/s</span></div>
+</div>
+<div class="bar base" role="listitem">
+  <div class="bar-label">hand written<small>baseline</small></div>
+  <div class="bar-track" aria-label="hand written: 1.166.400 lecturas por segundo"><div class="bar-fill" style="--w:1.000"></div><span class="bar-value">1.166.400/s</span></div>
+</div></div><p class="yhint mt-m"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v5"/><path d="M12 16.5h.01"/></svg><span>Las comprobaciones escritas a mano son el techo: sin mensajes, sin ocultar secretos, sin reutilización. Aquí envyak y @t3-oss/env-core + zod se alternan en cada ejecución; tómalos como igual de rápidos.</span></p></div>
+    <div class="card static mt-s" data-reveal>
+      <div class="bench-head"><span class="tile teal"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M19.5 4.5C13 5 8.5 9 8 16c7-.5 11-5 11.5-11.5Z"/><path d="M3 21L15 9"/></svg></span><div><h3>Tamaño</h3><p>Minificado y con gzip, medido con el mismo bundler para todas las bibliotecas, con un esquema de cuatro validadores.</p></div></div>
+      <div class="bars" role="list"><div class="bar me" role="listitem">
+  <div class="bar-label">envyak</div>
+  <div class="bar-track" aria-label="envyak: 1.8 kB"><div class="bar-fill" style="--w:0.139"></div><span class="bar-value">1.8 kB</span></div>
+</div>
+<div class="bar" role="listitem">
+  <div class="bar-label">envalid</div>
+  <div class="bar-track" aria-label="envalid: 2.3 kB"><div class="bar-fill" style="--w:0.156"></div><span class="bar-value">2.3 kB</span></div>
+</div>
+<div class="bar" role="listitem">
+  <div class="bar-label">@t3-oss/env-core + zod/mini</div>
+  <div class="bar-track" aria-label="@t3-oss/env-core + zod/mini: 4.5 kB"><div class="bar-fill" style="--w:0.219"></div><span class="bar-value">4.5 kB</span></div>
+</div>
+<div class="bar" role="listitem">
+  <div class="bar-label">@t3-oss/env-core + zod</div>
+  <div class="bar-track" aria-label="@t3-oss/env-core + zod: 93.2 kB"><div class="bar-fill" style="--w:0.994"></div><span class="bar-value">93.2 kB</span></div>
+</div>
+<div class="bar" role="listitem">
+  <div class="bar-label">znv + zod</div>
+  <div class="bar-track" aria-label="znv + zod: 94.3 kB"><div class="bar-fill" style="--w:1.000"></div><span class="bar-value">94.3 kB</span></div>
+</div></div>
+    </div>
+    <div class="mt-xl" data-reveal>
+      <h3 class="h2" style="font-size:clamp(1.6rem,3vw,2.2rem)">Una comparación honesta</h3>
+      <p class="lead" style="margin-bottom:1.5rem">Comprobado con los paquetes publicados. Cada uno hace algo que envyak no hace, así que elige lo que encaje contigo.</p>
+      <div class="table-wrap"><table class="table-yak wide">
+<thead><tr><th scope="col"><span class="sr-only">Una comparación honesta</span></th><th scope="col" class="me">envyak</th><th scope="col">envalid 9</th><th scope="col">t3 env-core</th><th scope="col">znv</th></tr></thead>
+<tbody><tr><th scope="row">Dependencias en tiempo de ejecución</th><td class="me">ninguna</td><td>ninguna</td><td>una biblioteca Standard Schema</td><td>zod (peer)</td></tr>
+<tr><th scope="row">Informa de todos los errores</th><td class="me"><span class="mark yes"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></i>sí</span></td><td><span class="mark yes"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></i>sí</span></td><td><span class="mark yes"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></i>sí</span></td><td><span class="mark yes"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></i>sí</span></td></tr>
+<tr><th scope="row">Oculta valores secretos</th><td class="me"><span class="mark yes"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></i>sí</span></td><td><span class="mark no"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></i>no</span></td><td><span class="mark no"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></i>no</span></td><td><span class="mark no"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></i>no</span></td></tr>
+<tr><th scope="row">Inferencia de tipos</th><td class="me"><span class="mark yes"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></i>sí</span></td><td><span class="mark yes"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></i>sí</span></td><td><span class="mark yes"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></i>sí</span></td><td><span class="mark yes"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg></i>sí</span></td></tr>
+<tr><th scope="row">Cuando falla</th><td class="me">lanza EnvError</td><td>imprime y termina el proceso</td><td>registra los problemas y lanza</td><td>lanza una lista con formato</td></tr>
+<tr><th scope="row">Punto fuerte</th><td class="me">oculta secretos, tipos exactos sin biblioteca de esquemas</td><td>proxy estricto que lanza con claves desconocidas</td><td>separación entre cliente y servidor para frameworks</td><td>toda la potencia de los esquemas de zod</td></tr></tbody>
+</table></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="compat-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile violet"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 2.5l9 5-9 5-9-5Z"/><path d="M3 12l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/></svg></span>Compatibilidad</span>
+      <h2 id="compat-title" class="h2">Funciona donde funciona tu código</h2>
+    </div>
+    <div class="cols compat mt-l">
+      <div class="card" data-reveal style="--i:0;display:flex;align-items:center;gap:1rem"><span class="tile lime"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><rect x="3" y="2" width="18" height="8" rx="2"/><rect x="3" y="14" width="18" height="8" rx="2"/><path d="M7 6h.01"/><path d="M7 18h.01"/></svg></span><p>Node.js 18 o posterior, ESM y CommonJS</p></div>
+      <div class="card" data-reveal style="--i:1;display:flex;align-items:center;gap:1rem"><span class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M13.5 2L4 14h7l-1.5 8L20 10h-7Z"/></svg></span><p>Bun, probado en CI</p></div>
+      <div class="card" data-reveal style="--i:2;display:flex;align-items:center;gap:1rem"><span class="tile slate"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 2l8 3v6.5c0 4.8-3.3 8.6-8 10.5-4.7-1.9-8-5.7-8-10.5V5Z"/><path d="M8.5 12l2.5 2.5 5-5"/></svg></span><p>Deno 2, probado en CI</p></div>
+      <div class="card" data-reveal style="--i:3;display:flex;align-items:center;gap:1rem"><span class="tile sky"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M17.25 19.5H6.25A4 4 0 0 1 5.35 11.6A6 6 0 1 1 17.25 10.5A4.5 4.5 0 0 1 17.25 19.5Z"/><path d="M8.79 10.07A2.5 2.5 0 0 1 11.25 8"/></svg></span><p>Entornos edge y Workers, pasando la fuente</p></div>
+      <div class="card" data-reveal style="--i:4;display:flex;align-items:center;gap:1rem"><span class="tile teal"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg></span><p>Navegadores y bundlers, con tree shaking</p></div>
+      <div class="card" data-reveal style="--i:5;display:flex;align-items:center;gap:1rem"><span class="tile violet"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 7V4h14v3"/><path d="M12 4v16"/><path d="M9 20h6"/></svg></span><p>TypeScript 5.0 o posterior para los tipos</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="section band" aria-labelledby="faq-title">
+  <div class="band-grid" aria-hidden="true"></div>
+  <div class="wrap" style="max-width:56rem">
+    <div class="section-head center" data-reveal>
+      <span class="eyebrow"><span class="tile sky"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M4 5a3 3 0 0 1 3-3h13v15H7a3 3 0 0 0-3 3Z"/><path d="M4 20a2 2 0 0 0 2 2h14v-5"/></svg></span>Preguntas</span>
+      <h2 id="faq-title" class="h2">Preguntas frecuentes</h2>
+    </div>
+    <div class="faq-list mt-l" v-data="faq()" data-reveal>
+      <div class="faq-item">
+  <h3><button type="button" class="faq-q" id="faq-q-1" aria-controls="faq-a-1" :aria-expanded="open === 1 ? 'true' : 'false'" aria-expanded="false" @click="toggle(1)"><span>¿envyak carga mi archivo .env?</span><span class="plus" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span></button></h3>
+  <div class="faq-a" id="faq-a-1" role="region" aria-labelledby="faq-q-1" v-show="open === 1" style="display:none">No. Cargar archivos es otra tarea: usa <code>node --env-file=.env</code>, Bun y Deno ya leen el .env por su cuenta, o usa el cargador que prefieras. envyak valida lo que termine en la fuente.</div>
+</div>
+<div class="faq-item">
+  <h3><button type="button" class="faq-q" id="faq-q-2" aria-controls="faq-a-2" :aria-expanded="open === 2 ? 'true' : 'false'" aria-expanded="false" @click="toggle(2)"><span>¿Por qué un valor vacío cuenta como ausente?</span><span class="plus" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span></button></h3>
+  <div class="faq-a" id="faq-a-2" role="region" aria-labelledby="faq-q-2" v-show="open === 2" style="display:none">Una línea como <code>PORT=</code> en un archivo .env casi siempre significa sin definir. Tratarla como ausente permite que se aplique el default. Si una cadena vacía es un valor válido, usa <code>str({ default: '' })</code>.</div>
+</div>
+<div class="faq-item">
+  <h3><button type="button" class="faq-q" id="faq-q-3" aria-controls="faq-a-3" :aria-expanded="open === 3 ? 'true' : 'false'" aria-expanded="false" @click="toggle(3)"><span>¿Qué oculta exactamente secret?</span><span class="plus" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span></button></h3>
+  <div class="faq-a" id="faq-a-3" role="region" aria-labelledby="faq-q-3" v-show="open === 3" style="display:none">El valor nunca aparece en los mensajes ni en los issues de EnvError, y toString, toJSON, JSON.stringify y util.inspect muestran <code>[secret]</code>. Leer <code>config.API_KEY</code> sigue dando a tu código el valor real.</div>
+</div>
+<div class="faq-item">
+  <h3><button type="button" class="faq-q" id="faq-q-4" aria-controls="faq-a-4" :aria-expanded="open === 4 ? 'true' : 'false'" aria-expanded="false" @click="toggle(4)"><span>¿Cómo se lee una fecha sin zona horaria?</span><span class="plus" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span></button></h3>
+  <div class="faq-a" id="faq-a-4" role="region" aria-labelledby="faq-q-4" v-show="open === 4" style="display:none">Igual que en JavaScript: 2024-05-01 es medianoche en UTC, 2024-05-01T12:00 es hora local y cualquier valor con Z o con desfase es exacto. Las fechas imposibles, como el 30 de febrero, se rechazan.</div>
+</div>
+<div class="faq-item">
+  <h3><button type="button" class="faq-q" id="faq-q-5" aria-controls="faq-a-5" :aria-expanded="open === 5 ? 'true' : 'false'" aria-expanded="false" @click="toggle(5)"><span>¿Puedo usar esquemas de zod o valibot?</span><span class="plus" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span></button></h3>
+  <div class="faq-a" id="faq-a-5" role="region" aria-labelledby="faq-q-5" v-show="open === 5" style="display:none">Envuélvelos con custom: <code>custom((raw) => schema.parse(raw))</code>. Si todo tu proyecto ya usa zod, quizá te convengan más @t3-oss/env-core o znv.</div>
+</div>
+<div class="faq-item">
+  <h3><button type="button" class="faq-q" id="faq-q-6" aria-controls="faq-a-6" :aria-expanded="open === 6 ? 'true' : 'false'" aria-expanded="false" @click="toggle(6)"><span>¿Por qué está congelado?</span><span class="plus" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></span></button></h3>
+  <div class="faq-a" id="faq-a-6" role="region" aria-labelledby="faq-q-6" v-show="open === 6" style="display:none">La configuración no debería cambiar después del arranque. Congelarla convierte una escritura accidental en un TypeError en modo estricto, y los tipos marcan todas las propiedades como readonly.</div>
+</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="cta-title">
+  <div class="wrap">
+    <div class="cta-band" data-reveal>
+      <h2 id="cta-title">Prepara tu configuración para la subida</h2>
+      <p>Instala envyak, describe tus variables una sola vez y deja que cada despliegue te diga exactamente qué falta antes de llegar a producción.</p>
+      <div class="cta-row">
+        <a class="btn btn-amber" href="#playground"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 2c3 2.5 4.5 6 4.5 10v5h-9v-5c0-4 1.5-7.5 4.5-10Z"/><path d="M11 9.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/><path d="M7.5 13L4.5 16v4l3-2.5"/><path d="M16.5 13l3 3v4l-3-2.5"/><path d="M10 20.5l2 1.5 2-1.5"/></svg>Empezar</a>
+        <a class="btn btn-glass" href="https://github.com/kwy404/envyak"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M9.5 21.5v-3c0-1.2 .3-2 .9-2.6A6.3 6.3 0 0 1 5 10a5.9 5.9 0 0 1 1.3-3.6V2.6l3.2 1.9a10.5 10.5 0 0 1 5 0l3.2-1.9v3.8A5.9 5.9 0 0 1 19 10a6.3 6.3 0 0 1-5.4 5.9c.6 .6 .9 1.4 .9 2.6v3"/><path d="M9.5 19.4c-2.7 .7-4.2-.3-5.2-1.6-.6-.8-1.2-1.2-2-1.3"/></svg>GitHub</a>
+      </div>
+      <svg class="art art-cta" viewBox="0 0 640 220" aria-hidden="true" focusable="false" preserveAspectRatio="xMidYMax meet">
+  <defs>
+    <radialGradient id="g-sun" cx="50%" cy="50%" r="50%"><stop offset="0" style="stop-color:var(--art-sun)"/><stop offset="1" style="stop-color:var(--art-sun);stop-opacity:0"/></radialGradient>
+    <linearGradient id="g-ridge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--art-mtn-near-1)"/><stop offset="1" style="stop-color:var(--art-mtn-near-2)"/></linearGradient>
+  </defs>
+  <circle cx="470" cy="120" r="110" fill="url(#g-sun)"/>
+  <circle cx="470" cy="128" r="34" class="c-sun"/>
+  <path d="M0 220 V170 C80 150 140 160 220 140 C300 120 360 150 440 136 C520 122 580 140 640 128 V220 Z" fill="url(#g-ridge)"/>
+  <g transform="translate(250 64) scale(.62)" class="c-yak">
+    <rect x="40" y="108" width="20" height="56" rx="8" class="a-leg-far"/><rect x="170" y="108" width="20" height="56" rx="8" class="a-leg-far"/>
+    <path d="M20 70 C20 34 60 20 110 20 C170 18 214 30 222 66 C226 90 220 110 212 120 L28 124 C22 104 20 88 20 70 Z" class="c-body"/>
+    <path class="c-fur" d="M22 110 Q23.6 129.1 27.3 131.1 Q30.9 129.1 32.5 110 Q34.5 130.4 38 132.4 Q41.6 130.4 43.1 110 Q45.8 134.4 49.9 136.4 Q54 134.4 55.8 110 Q56.7 127.4 60.7 129.4 Q64.8 127.4 66.5 110 Q67.6 127.6 71.2 129.6 Q74.8 127.6 76.4 110 Q78.6 135.2 82.2 137.2 Q85.9 135.2 87.5 110 Q89.6 130.5 93.3 132.5 Q97.1 130.5 98.7 110 Q100.7 132.2 104.7 134.2 Q108.6 132.2 110.3 110 Q111.6 130.8 115.5 132.8 Q119.3 130.8 121 110 Q122.6 133.9 126.4 135.9 Q130.2 133.9 131.8 110 Q133.7 127.9 137.8 129.9 Q141.8 127.9 143.5 110 Q144.5 135 148 137 Q151.5 135 153 110 Q155.5 129.8 159.1 131.8 Q162.6 129.8 164.2 110 Q166.5 132.8 170 134.8 Q173.5 132.8 175 110 Q177.8 130.5 182 132.5 Q186.1 130.5 187.9 110 Q188.7 135.4 192.8 137.4 Q196.8 135.4 198.5 110 Q199.5 137.1 203 139.1 Q206.5 137.1 208 110 Q210.7 130.5 214.8 132.5 Q218.9 130.5 216 110 Z"/>
+    <rect x="58" y="110" width="22" height="58" rx="9" class="a-leg"/><rect x="186" y="110" width="22" height="56" rx="9" class="a-leg"/>
+    <rect x="70" y="-30" width="66" height="52" rx="5" class="c-crate"/><rect x="136" y="-12" width="46" height="34" rx="5" class="c-crate"/>
+    <path d="M-30 64 C-34 36 -12 24 8 26 C30 28 40 46 38 70 C36 96 24 112 4 114 C-18 116 -30 96 -30 64 Z" class="c-head"/>
+    <path d="M-16 34 C-30 26 -40 12 -38 -4 C-30 12 -18 18 -4 22 Z M22 32 C34 24 42 10 38 -6 C48 12 40 28 28 38 Z" class="a-horn-solid"/>
+  </g>
+  <path d="M396 110 V64" class="c-pole"/><path d="M396 66 L430 74 L396 84 Z" class="c-flag"/>
+  <path class="a-spark" style="animation-delay:0.2s" transform="translate(120 50) scale(0.6)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/><path class="a-spark" style="animation-delay:1.1s" transform="translate(560 40) scale(0.5)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/><path class="a-spark" style="animation-delay:2s" transform="translate(60 110) scale(0.4)" d="M0 -10 Q1.6 -1.6 10 0 Q1.6 1.6 0 10 Q-1.6 1.6 -10 0 Q-1.6 -1.6 0 -10 Z"/>
+</svg>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="yfooter">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="../es/"><img src="../favicon.svg" alt="" width="34" height="34" decoding="async"><span>envyak</span></a>
+        <p style="margin-top:1rem;max-width:22rem">Variables de entorno tipadas. Todos los errores a la vez.</p>
+        <p style="margin-top:1rem">Hecho con <a href="https://github.com/kwy404/monsoon">Monsoon</a>, <a href="https://github.com/kwy404/Voodoo.js">Voodoo.js</a> y <a href="https://github.com/kwy404/glyphfox">glyphfox</a></p>
+      </div>
+      <div>
+        <h4>Proyecto</h4>
+        <ul>
+          <li><a href="https://github.com/kwy404/envyak"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M9.5 21.5v-3c0-1.2 .3-2 .9-2.6A6.3 6.3 0 0 1 5 10a5.9 5.9 0 0 1 1.3-3.6V2.6l3.2 1.9a10.5 10.5 0 0 1 5 0l3.2-1.9v3.8A5.9 5.9 0 0 1 19 10a6.3 6.3 0 0 1-5.4 5.9c.6 .6 .9 1.4 .9 2.6v3"/><path d="M9.5 19.4c-2.7 .7-4.2-.3-5.2-1.6-.6-.8-1.2-1.2-2-1.3"/></svg> GitHub</a></li>
+          <li><a href="https://www.npmjs.com/package/envyak"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7Z"/><path d="M3 7l9 5 9-5"/><path d="M12 12v10"/><path d="M7.5 4.5l9 5"/></svg> npm</a></li>
+          <li><a href="https://github.com/kwy404/envyak/blob/main/CHANGELOG.md"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg> Historial de cambios</a></li>
+          <li><a href="https://github.com/kwy404/envyak/issues"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 7v5"/><path d="M12 16.5h.01"/></svg> Informar de un problema</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Enlaces</h4>
+        <ul>
+          <li><a href="https://github.com/kwy404/envyak#readme"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M4 5a3 3 0 0 1 3-3h13v15H7a3 3 0 0 0-3 3Z"/><path d="M4 20a2 2 0 0 0 2 2h14v-5"/></svg> Documentación</a></li>
+          <li><a href="#playground"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 9l3 3-3 3"/><path d="M12 15h6"/></svg> Playground</a></li>
+          <li><a href="#api"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v4a3 3 0 0 1-3 3 3 3 0 0 1 3 3v4a2 2 0 0 0 2 2h1"/><path d="M16 3h1a2 2 0 0 1 2 2v4a3 3 0 0 0 3 3 3 3 0 0 0-3 3v4a2 2 0 0 1-2 2h-1"/></svg> API</a></li>
+          <li><a href="#bench"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M4.21 18.5A9 9 0 1 1 19.79 18.5"/><path d="M12 14l4-4"/><path d="M11 14a1 1 0 1 0 2 0a1 1 0 1 0-2 0Zm1 0h.01"/></svg> Rendimiento</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Más de kwy404</h4>
+        <ul>
+          <li><a href="https://github.com/kwy404/monsoon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 2.5l9 5-9 5-9-5Z"/><path d="M3 12l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/></svg> Monsoon</a></li>
+          <li><a href="https://github.com/kwy404/Voodoo.js"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M10 5Q10.96 12.04 18 13Q10.96 13.96 10 21Q9.04 13.96 2 13Q9.04 12.04 10 5Z"/><path d="M19 2Q19.36 4.64 22 5Q19.36 5.36 19 8Q18.64 5.36 16 5Q18.64 4.64 19 2Z"/></svg> Voodoo.js</a></li>
+          <li><a href="https://github.com/kwy404/glyphfox"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gf" aria-hidden="true"><path d="M12 19.89L4.41 12.3A4.8 4.8 0 1 1 12 6.58A4.8 4.8 0 1 1 19.59 12.3Z"/></svg> glyphfox</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-base"><span>Licencia MIT. Creado por <a href="https://github.com/kwy404">Alexandre Kohler</a></span><span>envyak 0.1.0</span></div>
+  </div>
+</footer>
+
+<script type="application/json" id="i18n">{"presetValid":"Todo bien","presetMissing":"Valores ausentes","presetInvalid":"Tipos incorrectos","presetProd":"Producción","tabResult":"Resultado tipado","tabError":"Informe de errores","tabType":"Tipo inferido","statusOk":"Válido: {n} variables leídas","statusErr":"{n} problemas encontrados","statusErrOne":"1 problema encontrado","errorNone":"Sin errores. Rompe una línea en el editor para ver el informe.","fromDefault":"por defecto","fromDevDefault":"valor de desarrollo","fromOptional":"sin definir"}</script>
+<script type="application/json" id="langs">[{"code":"en","name":"English","href":"../","current":false},{"code":"pt","name":"Português (Brasil)","href":"../pt/","current":false},{"code":"es","name":"Español","href":"../es/","current":true},{"code":"ja","name":"日本語","href":"../ja/","current":false}]</script>
+<script type="module">
+// envyak 0.1.0 (src/index.js, inlined at build time)
+/**
+ * envyak: typed environment variables with zero dependencies.
+ *
+ * A schema maps variable names to validators. `env(schema)` reads every
+ * variable, collects every problem, and either returns a frozen object of
+ * parsed values or throws one `EnvError` that lists all of them.
+ *
+ * @module envyak
+ */
+
+const MASK = '[secret]';
+
+/**
+ * @typedef {object} Issue
+ * @property {string} key Variable name.
+ * @property {'missing' | 'invalid'} reason Why it failed.
+ * @property {string} message What was expected (never contains a secret value).
+ * @property {string} hint How to fix it.
+ * @property {boolean} secret Whether the variable is marked secret.
+ * @property {string} [received] The raw value, only for variables not marked secret.
+ */
+
+/** Error thrown by `env()` with every missing or invalid variable. */
+class EnvError extends Error {
+  /** @param {Issue[]} issues */
+  constructor(issues) {
+    const width = Math.max(0, ...issues.map((i) => i.key.length));
+    const n = issues.length;
+    super(
+      `${n} environment variable${n === 1 ? ' is' : 's are'} missing or invalid:\n` +
+        issues
+          .map(
+            (i) =>
+              `\n  ${i.key.padEnd(width)}  ${i.message}${
+                i.received !== undefined
+                  ? `, got ${JSON.stringify(i.received)}`
+                  : i.secret && i.reason === 'invalid'
+                    ? ', got a secret value (hidden)'
+                    : ''
+              }\n  ${' '.repeat(width)}  fix: ${i.hint}`,
+          )
+          .join(''),
+    );
+    this.name = 'EnvError';
+    /** @type {Issue[]} */
+    this.issues = issues;
+  }
+}
+
+/** Rejects a value from inside a validator. */
+const fail = (expect) => {
+  throw new Error('expected ' + expect);
+};
+
+const range = (what, min, max, unit = '') =>
+  what +
+  (min !== undefined && max !== undefined
+    ? ` from ${min} to ${max}${unit}`
+    : min !== undefined
+      ? ` of at least ${min}${unit}`
+      : max !== undefined
+        ? ` of at most ${max}${unit}`
+        : '');
+
+/**
+ * Builds a validator. `parse` receives a non-empty string and returns the
+ * typed value or throws an Error.
+ */
+const make = (type, expect, example, parse, options = {}) =>
+  Object.freeze({ type, expect, example, parse, options });
+
+const NUM = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+const INT = /^[+-]?\d+$/;
+
+const numeric = (type, what, re, options = {}, min = options.min, max = options.max, example = min ?? max ?? 42) => {
+  const expect = range(what, min, max);
+  return make(
+    type,
+    expect,
+    String(example),
+    (raw) => {
+      const v = raw.trim();
+      const n = Number(v);
+      if (!re.test(v) || !Number.isFinite(n) || (type !== 'num' && !Number.isSafeInteger(n))) fail(expect);
+      if (n < min || n > max) fail(expect);
+      return n;
+    },
+    options,
+  );
+};
+
+/** Any non-empty string, kept as written. Options: `minLength`, `maxLength`, `pattern`. */
+const str = (options = {}) => {
+  const { minLength: lo, maxLength: hi, pattern } = options;
+  const expect = range('a string', lo, hi, ' characters') + (pattern ? ` matching ${pattern}` : '');
+  return make(
+    'str',
+    expect,
+    undefined,
+    (raw) => {
+      if (raw.length < lo || raw.length > hi) fail(expect);
+      if (pattern) {
+        pattern.lastIndex = 0;
+        if (!pattern.test(raw)) fail(expect);
+      }
+      return raw;
+    },
+    options,
+  );
+};
+
+/** A finite decimal number (no hex, no Infinity). Options: `min`, `max`. */
+const num = (options) => numeric('num', 'a number', NUM, options);
+
+/** A safe integer in base 10. Options: `min`, `max`. */
+const int = (options) => numeric('int', 'an integer', INT, options);
+
+/** An integer from 1 to 65535. */
+const port = (options) => numeric('port', 'a port number', INT, options, 1, 65535, 3000);
+
+const BOOL = { __proto__: null, true: true, false: false, 1: true, 0: false, yes: true, no: false, on: true, off: false };
+const BOOL_EXPECT = 'true, false, 1, 0, yes, no, on or off';
+
+/** true, false, 1, 0, yes, no, on or off, case insensitive. Nothing else. */
+const bool = (options) =>
+  make(
+    'bool',
+    BOOL_EXPECT,
+    'true',
+    (raw) => {
+      const v = BOOL[raw.trim().toLowerCase()];
+      return v === undefined ? fail(BOOL_EXPECT) : v;
+    },
+    options,
+  );
+
+/** An absolute URL accepted by the WHATWG URL parser. Option: `protocols`. */
+const url = (options = {}) => {
+  const p = options.protocols;
+  const expect = 'an absolute URL' + (p ? ` using ${p.join(' or ')}` : '');
+  return make(
+    'url',
+    expect,
+    `${p ? p[0] : 'https'}://example.com`,
+    (raw) => {
+      const v = raw.trim();
+      let u;
+      try {
+        u = new URL(v);
+      } catch {
+        fail(expect);
+      }
+      if (p && !p.includes(u.protocol.slice(0, -1))) fail(expect);
+      return v;
+    },
+    options,
+  );
+};
+
+/** One `@`, no spaces, a dot in the domain, at most 254 characters. */
+const email = (options) =>
+  make(
+    'email',
+    'an email address',
+    'team@example.com',
+    (raw) => {
+      const v = raw.trim();
+      return v.length < 255 && /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(v) ? v : fail('an email address');
+    },
+    options,
+  );
+
+/** One of the given strings, compared exactly after trimming. */
+const oneOf = (choices, options) => {
+  const expect = 'one of ' + choices.join(', ');
+  return make(
+    'oneOf',
+    expect,
+    choices[0],
+    (raw) => {
+      const v = raw.trim();
+      return choices.includes(v) ? v : fail(expect);
+    },
+    options,
+  );
+};
+
+const freeze = (v) => {
+  if (v && typeof v === 'object') {
+    Object.freeze(v);
+    Object.values(v).forEach(freeze);
+  }
+  return v;
+};
+
+/**
+ * A separated list. Items are trimmed, empty items are skipped and each item
+ * goes through `item`. Option: `separator` (string or RegExp, default `,`).
+ */
+const list = (item, options = {}) => {
+  const sep = options.separator ?? ',';
+  return make(
+    'list',
+    `a list separated by "${sep}"`,
+    item.example && [item.example, item.example].join(typeof sep === 'string' ? sep : ','),
+    (raw) =>
+      Object.freeze(
+        raw
+          .split(sep)
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .map((s, i) => {
+            try {
+              return item.parse(s);
+            } catch (e) {
+              throw new Error(`item ${i + 1}: ${e.message}`);
+            }
+          }),
+      ),
+    options,
+  );
+};
+
+/** Any JSON text. The parsed value is deep frozen. */
+const json = (options) =>
+  make(
+    'json',
+    'valid JSON',
+    '{"key":"value"}',
+    (raw) => {
+      try {
+        return freeze(JSON.parse(raw));
+      } catch {
+        fail('valid JSON');
+      }
+    },
+    options,
+  );
+
+const DATE = /^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d)(?::(\d\d)(?:\.(\d{1,3}))?)?(Z|[+-]\d\d:\d\d)?)?$/;
+const DATE_EXPECT = 'an ISO 8601 date such as 2024-05-01 or 2024-05-01T12:00:00Z';
+
+/**
+ * An ISO 8601 date (`YYYY-MM-DD`, UTC midnight) or date time
+ * (`YYYY-MM-DDTHH:mm[:ss[.sss]][Z|+HH:mm]`, local time when there is no offset).
+ */
+const date = (options) =>
+  make(
+    'date',
+    DATE_EXPECT,
+    '2024-05-01',
+    (raw) => {
+      const m = DATE.exec(raw.trim()) || fail(DATE_EXPECT);
+      const [y, mo, d, h, mi, s] = m.slice(1, 7).map((x) => +(x || 0));
+      const ms = +(m[7] || '').padEnd(3, '0');
+      const z = m[8];
+      // Day 0 of the next month is the last day of this one; the year is
+      // shifted into the 400 year cycle so Date.UTC never sees 0 to 99.
+      const days = new Date(Date.UTC(2000 + (y % 400), mo, 0)).getUTCDate();
+      const oh = z && z !== 'Z' ? +z.slice(1, 3) : 0;
+      const om = z && z !== 'Z' ? +z.slice(4) : 0;
+      if (mo < 1 || mo > 12 || d < 1 || d > days || h > 23 || mi > 59 || s > 59 || oh > 23 || om > 59)
+        fail(DATE_EXPECT);
+      const out = new Date(0);
+      if (m[4] && !z) {
+        // A date time without an offset is local time, as in ECMAScript.
+        out.setFullYear(y, mo - 1, d);
+        out.setHours(h, mi, s, ms);
+      } else {
+        out.setUTCFullYear(y, mo - 1, d);
+        out.setUTCHours(h, mi, s, ms);
+        out.setTime(out.getTime() - (z && z[0] === '-' ? -1 : 1) * (oh * 60 + om) * 6e4);
+      }
+      return out;
+    },
+    options,
+  );
+
+/** Your own parser: return the value, or throw an Error whose message says what was expected. */
+const custom = (fn, options) => make('custom', 'a valid value', undefined, (raw) => fn(raw), options);
+
+const defaultSource = () => {
+  const g = globalThis;
+  if (g.process && g.process.env) return g.process.env;
+  try {
+    return g.Deno.env.toObject();
+  } catch {
+    return {};
+  }
+};
+
+const fix = (key, spec) => {
+  const o = spec.options;
+  const example = o.example ?? spec.example;
+  return (
+    `set ${key}` +
+    (o.description ? ` (${o.description})` : '') +
+    (example === undefined ? ` to ${spec.expect}` : `, for example ${key}=${example}`)
+  );
+};
+
+const SECRETS = Symbol('secrets');
+
+const masked = (out) => {
+  const copy = { ...out };
+  for (const key of out[SECRETS]) if (copy[key] !== undefined) copy[key] = MASK;
+  return copy;
+};
+
+// Shared by every result: the helpers are not own properties, so Object.keys
+// and spreading see only the variables. They are writable (but not
+// enumerable) so a variable with the same name can still be set and shadows
+// its helper.
+const method = (value) => ({ value, writable: true });
+const PROTO = Object.defineProperties(
+  {},
+  {
+    toString: method(function () {
+      return JSON.stringify(masked(this));
+    }),
+    toJSON: method(function () {
+      return masked(this);
+    }),
+    [Symbol.for('nodejs.util.inspect.custom')]: method(function () {
+      return masked(this);
+    }),
+    [Symbol.for('Deno.customInspect')]: method(function (inspect, opts) {
+      return inspect(masked(this), opts);
+    }),
+  },
+);
+
+/** Per schema prototype that records the secret keys, so a result costs no extra allocation. */
+const protos = new WeakMap();
+const protoFor = (schema, secrets) => {
+  let proto = protos.get(schema);
+  if (!proto || proto[SECRETS].join() !== secrets.join()) {
+    proto = Object.freeze(Object.create(PROTO, { [SECRETS]: { value: secrets } }));
+    protos.set(schema, proto);
+  }
+  return proto;
+};
+
+/**
+ * Reads, validates and parses every variable in `schema`.
+ *
+ * @param {Record<string, ReturnType<typeof make>>} schema
+ * @param {{ source?: Record<string, unknown> }} [options]
+ * @returns {Readonly<Record<string, unknown>>}
+ * @throws {EnvError} when any variable is missing or invalid.
+ */
+function env(schema, options = {}) {
+  const source = options.source || defaultSource();
+  const production = source.NODE_ENV === 'production';
+  const keys = Object.keys(schema);
+  const out = Object.create(
+    protoFor(
+      schema,
+      keys.filter((key) => schema[key].options.secret),
+    ),
+  );
+  const issues = [];
+  for (const key of keys) {
+    const spec = schema[key];
+    const o = spec.options;
+    const raw = source[key];
+    if (raw == null || raw === '') {
+      if (o.devDefault !== undefined && !production) out[key] = o.devDefault;
+      else if (o.default !== undefined) out[key] = o.default;
+      else if (o.optional) out[key] = undefined;
+      else issues.push({ key, reason: 'missing', message: 'is missing', hint: fix(key, spec), secret: !!o.secret });
+    } else {
+      const text = typeof raw === 'object' || typeof raw === 'function' || typeof raw === 'symbol' ? null : String(raw);
+      try {
+        if (text === null) throw new Error(`expected a string, got ${typeof raw}`);
+        out[key] = spec.parse(text);
+      } catch (e) {
+        let message = String((e && e.message) || e);
+        if (o.secret && text !== null && message.includes(text)) message = 'expected ' + spec.expect;
+        const issue = { key, reason: 'invalid', message, hint: fix(key, spec), secret: !!o.secret };
+        if (!o.secret && text !== null) issue.received = text;
+        issues.push(issue);
+      }
+    }
+  }
+  if (issues.length) throw new EnvError(issues);
+  return Object.freeze(out);
+}
+
+// Interactive islands of the landing page, built with Voodoo.js.
+// This file is inlined by scripts/build-site.mjs right after the envyak source,
+// so `env`, `port`, `str` and friends below are the real library.
+/* global V, env, port, bool, url, oneOf, str, list, num, date, json, email, EnvError */
+
+const T = JSON.parse(document.getElementById('i18n').textContent);
+const fmt = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k) => (k in vars ? vars[k] : `{${k}}`));
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = {
+  get(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      /* private mode or storage disabled: the choice lasts for this page only */
+    }
+  },
+};
+
+const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// ---------------------------------------------------------------- .env parsing
+/** A small .env reader for the playground: KEY=value, quotes, export, comments. */
+const parseDotenv = (text) => {
+  const out = {};
+  for (const line of text.split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?([A-Za-z_][\w.]*)\s*=\s*(.*)?$/.exec(line);
+    if (!m) continue;
+    let value = (m[2] || '').trim();
+    const q = value[0];
+    if ((q === '"' || q === "'" || q === '`') && value.lastIndexOf(q) > 0) {
+      value = value.slice(1, value.lastIndexOf(q));
+      if (q === '"') value = value.replace(/\\n/g, '\n').replace(/\\"/g, '"');
+    } else value = value.replace(/\s+#.*$/, '');
+    out[m[1]] = value;
+  }
+  return out;
+};
+
+const highlightEnv = (text) =>
+  text
+    .split('\n')
+    .map((line) => {
+      if (/^\s*#/.test(line)) return `<span class="tk-c">${escapeHtml(line)}</span>`;
+      const m = /^(\s*(?:export\s+)?)([A-Za-z_][\w.]*)(\s*=)(.*)$/.exec(line);
+      if (!m) return escapeHtml(line);
+      return `${escapeHtml(m[1])}<span class="tk-p">${m[2]}</span><span class="tk-o">${escapeHtml(m[3])}</span><span class="tk-s">${escapeHtml(m[4])}</span>`;
+    })
+    .join('\n');
+
+// --------------------------------------------------------------- the schema
+const SCHEMA = {
+  PORT: port({ default: 3000 }),
+  DEBUG: bool({ default: false }),
+  DATABASE_URL: url({ protocols: ['postgres', 'postgresql'], description: 'Postgres connection string' }),
+  NODE_ENV: oneOf(['development', 'production', 'test']),
+  API_KEY: str({ secret: true, minLength: 16 }),
+  TAGS: list(str(), { optional: true }),
+  RATIO: num({ min: 0, max: 1, default: 0.5 }),
+  START: date({ devDefault: new Date('2024-01-01T00:00:00Z') }),
+  CONFIG: json({ optional: true }),
+  ADMIN_EMAIL: email({ example: 'ops@example.com' }),
+};
+
+const TYPES = {
+  PORT: 'number',
+  DEBUG: 'boolean',
+  DATABASE_URL: 'string',
+  NODE_ENV: '"development" | "production" | "test"',
+  API_KEY: 'string',
+  TAGS: 'readonly string[] | undefined',
+  RATIO: 'number',
+  START: 'Date',
+  CONFIG: 'unknown',
+  ADMIN_EMAIL: 'string',
+};
+
+const PRESETS = {
+  valid: `# Sample .env for the schema below
+PORT=8080
+DEBUG=yes
+DATABASE_URL=postgres://app:pw@localhost:5432/shop
+NODE_ENV=development
+API_KEY=sk_live_4f9c2a7b81d3e6f0
+TAGS=web, api, worker
+RATIO=0.25
+START=2024-05-01T09:30:00Z
+CONFIG={"retries":3,"regions":["eu","us"]}
+ADMIN_EMAIL=ops@example.com`,
+  missing: `# Half configured: defaults fill some gaps
+NODE_ENV=development
+PORT=
+DEBUG=on
+ADMIN_EMAIL=ops@example.com`,
+  invalid: `# Every value here is wrong
+PORT=70000
+DEBUG=maybe
+DATABASE_URL=mysql://root@db/shop
+NODE_ENV=staging
+API_KEY=sk_short
+RATIO=1.5
+START=2024-02-30
+CONFIG={retries: 3}
+ADMIN_EMAIL=ops@localhost`,
+  prod: `# Production: devDefault no longer applies
+NODE_ENV=production
+PORT=443
+DATABASE_URL=postgresql://app@db.internal/shop
+API_KEY=sk_live_4f9c2a7b81d3e6f0
+ADMIN_EMAIL=ops@example.com`,
+};
+
+const show = (value) => {
+  if (value === undefined) return 'undefined';
+  if (value instanceof Date) return `Date(${value.toISOString()})`;
+  return JSON.stringify(value);
+};
+
+const highlightReport = (message) =>
+  escapeHtml(message)
+    .split('\n')
+    .map((line, i) => {
+      if (i === 0) return `<span class="tk-k">${line}</span>`;
+      const fix = /^(\s+)(fix:)(.*)$/.exec(line);
+      if (fix) return `${fix[1]}<span class="tk-c">${fix[2]}${fix[3]}</span>`;
+      const row = /^(\s+)([A-Z_][A-Z0-9_]*)(\s+)(.*)$/.exec(line);
+      if (!row) return line;
+      const rest = row[4]
+        .replace(/(got )(&quot;.*&quot;)$/, '$1<span class="tk-s">$2</span>')
+        .replace(/(got a secret value \(hidden\))$/, '<span class="tk-n">$1</span>');
+      return `${row[1]}<span class="tk-p">${row[2]}</span>${row[3]}${rest}`;
+    })
+    .join('\n');
+
+const playground = () => ({
+  src: PRESETS.valid,
+  preset: 'valid',
+  tab: 0,
+  left: 0,
+  presets: [
+    { id: 'valid', label: T.presetValid },
+    { id: 'missing', label: T.presetMissing },
+    { id: 'invalid', label: T.presetInvalid },
+    { id: 'prod', label: T.presetProd },
+  ],
+  tabs: [T.tabResult, T.tabError, T.tabType],
+  get outcome() {
+    const source = parseDotenv(this.src);
+    try {
+      return { ok: true, value: env(SCHEMA, { source }), source };
+    } catch (error) {
+      if (!(error instanceof EnvError)) throw error;
+      return { ok: false, error, source };
+    }
+  },
+  get ok() {
+    return this.outcome.ok;
+  },
+  get status() {
+    const o = this.outcome;
+    return o.ok ? fmt(T.statusOk, { n: Object.keys(o.value).length }) : fmt(o.error.issues.length === 1 ? T.statusErrOne : T.statusErr, { n: o.error.issues.length });
+  },
+  get problems() {
+    const o = this.outcome;
+    return o.ok ? 0 : o.error.issues.length;
+  },
+  get rows() {
+    const o = this.outcome;
+    if (!o.ok) return [];
+    const masked = o.value.toJSON();
+    const production = o.source.NODE_ENV === 'production';
+    return Object.keys(SCHEMA).map((key) => {
+      const given = o.source[key] != null && o.source[key] !== '';
+      const opts = SCHEMA[key].options;
+      let from = '';
+      if (!given)
+        from = opts.devDefault !== undefined && !production ? T.fromDevDefault : opts.default !== undefined ? T.fromDefault : T.fromOptional;
+      const secret = !!opts.secret && o.value[key] !== undefined;
+      return { key, value: secret ? masked[key] : show(masked[key]), type: TYPES[key], from, secret };
+    });
+  },
+  get report() {
+    const o = this.outcome;
+    return o.ok ? escapeHtml(T.errorNone) : highlightReport(o.error.message);
+  },
+  get highlighted() {
+    // A trailing newline keeps the overlay as tall as the textarea.
+    return highlightEnv(this.src) + '\n';
+  },
+  get lineNumbers() {
+    return Array.from({ length: this.src.split('\n').length }, (_, i) => i + 1).join('\n');
+  },
+  load(id) {
+    this.preset = id;
+    this.src = PRESETS[id];
+  },
+  presetKey(event, index) {
+    const next = rovingIndex(event, index, this.presets.length);
+    if (next === null) return;
+    event.preventDefault();
+    this.load(this.presets[next].id);
+    focusSibling(event.currentTarget, next);
+  },
+  select(i) {
+    this.tab = i;
+  },
+  leftKey(event, index) {
+    const next = rovingIndex(event, index, 2);
+    if (next === null) return;
+    event.preventDefault();
+    this.left = next;
+    focusSibling(event.currentTarget, next);
+  },
+  tabKey(event, index) {
+    const next = rovingIndex(event, index, this.tabs.length);
+    if (next === null) return;
+    event.preventDefault();
+    this.tab = next;
+    focusSibling(event.currentTarget, next);
+  },
+  edited() {
+    this.preset = '';
+  },
+});
+
+/** Arrow keys, Home and End for tablists and radio groups. */
+const rovingIndex = (event, index, length) => {
+  switch (event.key) {
+    case 'ArrowRight':
+    case 'ArrowDown':
+      return (index + 1) % length;
+    case 'ArrowLeft':
+    case 'ArrowUp':
+      return (index - 1 + length) % length;
+    case 'Home':
+      return 0;
+    case 'End':
+      return length - 1;
+    default:
+      return null;
+  }
+};
+/** Runs after Voodoo has flushed the DOM update caused by a state change. */
+const later = (fn) => setTimeout(fn, 16);
+const focusSibling = (el, index) => {
+  const parent = el.parentElement;
+  later(() => parent.querySelectorAll('[role="tab"], [role="radio"]')[index]?.focus());
+};
+
+// ------------------------------------------------------------------ tabs
+const tabs = (count) => ({
+  tab: 0,
+  select(i) {
+    this.tab = i;
+  },
+  key(event, index) {
+    const next = rovingIndex(event, index, count);
+    if (next === null) return;
+    event.preventDefault();
+    this.tab = next;
+    focusSibling(event.currentTarget, next);
+  },
+});
+
+// ------------------------------------------------------------------ copy
+const copier = (text) => ({
+  done: false,
+  async copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+    }
+    this.done = true;
+    setTimeout(() => (this.done = false), 1600);
+  },
+});
+
+// ------------------------------------------------------------------ theme switch
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const theme = () => ({
+  dark: document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : systemDark.matches,
+  toggle() {
+    this.dark = !this.dark;
+    const value = this.dark ? 'dark' : 'light';
+    document.documentElement.dataset.theme = value;
+    store.set('envyak-theme', value);
+  },
+});
+
+// ------------------------------------------------------------------ language listbox
+const LANGS = JSON.parse(document.getElementById('langs').textContent);
+const languages = () => ({
+  open: false,
+  active: Math.max(0, LANGS.findIndex((l) => l.current)),
+  langs: LANGS,
+  toggle() {
+    this.open ? this.close() : this.show();
+  },
+  show() {
+    this.open = true;
+    this.active = Math.max(0, LANGS.findIndex((l) => l.current));
+    later(() => document.getElementById('lang-list')?.focus());
+  },
+  close(refocus = true) {
+    this.open = false;
+    if (refocus) later(() => document.getElementById('lang-button')?.focus());
+  },
+  choose(i) {
+    const lang = LANGS[i];
+    store.set('envyak-lang', lang.code);
+    if (lang.current) return this.close();
+    location.href = lang.href;
+  },
+  buttonKey(event) {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.show();
+    } else if (event.key === 'Escape' && this.open) this.close();
+  },
+  listKey(event) {
+    const n = LANGS.length;
+    if (event.key === 'ArrowDown') this.active = (this.active + 1) % n;
+    else if (event.key === 'ArrowUp') this.active = (this.active - 1 + n) % n;
+    else if (event.key === 'Home') this.active = 0;
+    else if (event.key === 'End') this.active = n - 1;
+    else if (event.key === 'Enter' || event.key === ' ') this.choose(this.active);
+    else if (event.key === 'Escape') this.close();
+    else if (event.key === 'Tab') this.close(false);
+    else return;
+    event.preventDefault();
+  },
+  blur(event) {
+    if (!event.currentTarget.parentElement.contains(event.relatedTarget)) this.close(false);
+  },
+});
+
+// ------------------------------------------------------------------ FAQ disclosure
+const faq = () => ({
+  open: -1,
+  toggle(i) {
+    this.open = this.open === i ? -1 : i;
+  },
+});
+
+Object.assign(V.config.globals || (V.config.globals = {}), { playground, tabs, copier, theme, languages, faq });
+V.start();
+
+// ------------------------------------------------------------------ editor glue
+// Keeps the highlight layer and line numbers scrolled with the textarea.
+document.addEventListener(
+  'scroll',
+  (event) => {
+    const area = event.target;
+    if (!(area instanceof HTMLTextAreaElement) || !area.classList.contains('editor-input')) return;
+    const shell = area.closest('.editor');
+    shell.querySelector('.editor-hl').scrollTop = area.scrollTop;
+    shell.querySelector('.editor-hl').scrollLeft = area.scrollLeft;
+    shell.querySelector('.editor-gutter').scrollTop = area.scrollTop;
+  },
+  true,
+);
+// Tab inserts two spaces; Escape then Tab leaves the editor (focus is never trapped).
+let escaped = false;
+document.addEventListener('keydown', (event) => {
+  const area = event.target;
+  if (!(area instanceof HTMLTextAreaElement) || !area.classList.contains('editor-input')) return;
+  if (event.key === 'Escape') {
+    escaped = true;
+    return;
+  }
+  if (event.key === 'Tab' && !escaped && !event.shiftKey) {
+    event.preventDefault();
+    document.execCommand('insertText', false, '  ');
+  }
+  if (event.key !== 'Shift') escaped = false;
+});
+
+// ------------------------------------------------------------------ scroll reveal
+const revealed = document.querySelectorAll('[data-reveal]');
+if (reduceMotion || !('IntersectionObserver' in window)) revealed.forEach((el) => el.classList.add('is-in'));
+else {
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries)
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-in');
+          io.unobserve(entry.target);
+        }
+    },
+    { rootMargin: '0px 0px -8% 0px' },
+  );
+  revealed.forEach((el) => io.observe(el));
+}
+
+// ------------------------------------------------------------------ header, parallax, counters
+const topbar = document.getElementById('topbar');
+const onScroll = () => topbar?.classList.toggle('scrolled', scrollY > 12);
+addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+
+const stage = document.getElementById('stage');
+const finePointer = matchMedia('(pointer: fine)').matches;
+if (stage && !reduceMotion && finePointer) {
+  addEventListener(
+    'pointermove',
+    (event) => {
+      const x = event.clientX / innerWidth - 0.5;
+      const y = event.clientY / innerHeight - 0.5;
+      stage.style.setProperty('--px', `${(x * 14).toFixed(1)}px`);
+      stage.style.setProperty('--py', `${(y * 10).toFixed(1)}px`);
+    },
+    { passive: true },
+  );
+}
+
+// Cards light up under the pointer.
+if (!reduceMotion && finePointer)
+  document.addEventListener(
+    'pointermove',
+    (event) => {
+      const card = event.target instanceof Element && event.target.closest('.card');
+      if (!card) return;
+      const box = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${event.clientX - box.left}px`);
+      card.style.setProperty('--my', `${event.clientY - box.top}px`);
+    },
+    { passive: true },
+  );
+
+// Numbers count up once when they scroll into view.
+const counters = document.querySelectorAll('[data-count]');
+const countUp = (el) => {
+  const target = Number(el.dataset.count);
+  const decimals = Number(el.dataset.decimals || 0);
+  if (reduceMotion || !target) return;
+  const start = performance.now();
+  const step = () => {
+    const p = Math.min(1, (performance.now() - start) / 1200);
+    el.textContent = (target * (1 - (1 - p) ** 3)).toFixed(decimals);
+    if (p < 1) setTimeout(step, 16);
+  };
+  step();
+};
+if ('IntersectionObserver' in window) {
+  const co = new IntersectionObserver((entries) => {
+    for (const entry of entries)
+      if (entry.isIntersecting) {
+        countUp(entry.target);
+        co.unobserve(entry.target);
+      }
+  });
+  counters.forEach((el) => co.observe(el));
+}
+
+</script>
+</body>
+</html>
