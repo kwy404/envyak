@@ -1,0 +1,73 @@
+{
+  "name": "envyak",
+  "version": "0.1.0",
+  "description": "Validate and parse environment variables with full TypeScript inference, every error reported at once, secrets masked, zero dependencies.",
+  "keywords": [
+    "env",
+    "environment variables",
+    "env validation",
+    "dotenv",
+    "config",
+    "typescript",
+    "process.env",
+    "schema",
+    "validation",
+    "deno",
+    "bun",
+    "edge"
+  ],
+  "homepage": "https://kwy404.github.io/envyak/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kwy404/envyak.git"
+  },
+  "bugs": {
+    "url": "https://github.com/kwy404/envyak/issues"
+  },
+  "license": "MIT",
+  "author": "Alexandre Kohler (https://github.com/kwy404)",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./index.d.ts",
+        "default": "./src/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./src/index.js",
+  "types": "./index.d.ts",
+  "files": [
+    "dist",
+    "src",
+    "index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test test/*.test.js && tsc -p tsconfig.json",
+    "test:types": "tsc -p tsconfig.json",
+    "coverage": "node scripts/build.mjs && node --test --experimental-test-coverage --test-coverage-exclude=dist/** --test-coverage-exclude=test/** test/*.test.js",
+    "bench": "node bench/run.mjs",
+    "size": "node scripts/size.mjs",
+    "site": "node scripts/build-site.mjs",
+    "serve": "node scripts/serve.mjs",
+    "prepublishOnly": "npm run build && npm test",
+    "test:bun": "node scripts/build.mjs && bun test test/",
+    "og": "node scripts/og-png.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2"
+  }
+}
