@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="{{htmlLang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{t:title}}</title>
+<meta name="description" content="{{t:metaDescription}}">
+<link rel="canonical" href="{{canonical}}">
+{{alternates}}
+<meta name="theme-color" content="#0a0f1e" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#fbf7ef" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="envyak">
+<meta property="og:title" content="{{t:ogTitle}}">
+<meta property="og:description" content="{{t:metaDescription}}">
+<meta property="og:url" content="{{canonical}}">
+<meta property="og:image" content="{{siteUrl}}og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{t:ogTitle}}">
+<meta property="og:locale" content="{{ogLocale}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{t:ogTitle}}">
+<meta name="twitter:description" content="{{t:metaDescription}}">
+<meta name="twitter:image" content="{{siteUrl}}og.png">
+<link rel="icon" href="{{base}}favicon.svg" type="image/svg+xml">
+<script>
+  // Before first paint: the saved theme (Monsoon reads data-theme on <html>),
+  // and on the English root a one time redirect to the browser language.
+  (function () {
+    var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+    var theme = get('envyak-theme');
+    if (theme === 'dark' || theme === 'light') document.documentElement.setAttribute('data-theme', theme);
+    if ({{isRoot}} && !get('envyak-lang')) {
+      var nav = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+      var code = nav.slice(0, 2).toLowerCase();
+      if (code === 'pt' || code === 'es' || code === 'ja') {
+        try { localStorage.setItem('envyak-lang', code); } catch (e) {}
+        location.replace(code + '/' + location.hash);
+      }
+    }
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Inter:wght@400..700&family=JetBrains+Mono:wght@400..600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/monsooncss@0.2.0/dist/monsoon.min.css" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/voodoojs@1.1.0/dist/voodoo.min.js" defer data-manual data-no-styles crossorigin="anonymous"></script>
+<script type="application/ld+json">{{jsonld}}</script>
+<style>
+/* Every color below mixes a light and a dark value by Monsoon's --mode (0 or 1).
+   Monsoon sets --mode from prefers-color-scheme or from data-theme on <html>,
+   so the theme switch and the system setting drive exactly the same values. */
+:root {
+  --seed: #c98a2e;
+{{themeVars}}
+  --aurora-opacity: calc(.5 + .25 * var(--mode));
+  --grain: calc(.28 + .14 * var(--mode));
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
+  --font-display: 'Bricolage Grotesque', var(--font-sans);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 22px;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+@supports (-moz-appearance: none) { * { scrollbar-color: color-mix(in oklab, var(--foreground) 28%, transparent) transparent; scrollbar-width: thin; } }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--foreground) 22%, transparent); border-radius: 99px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background-color: color-mix(in oklab, var(--foreground) 40%, transparent); }
+::selection { background: color-mix(in oklab, var(--amber) 45%, transparent); }
+html, body { background: var(--background); color: var(--foreground); }
+body { font-family: var(--font-sans); overflow-x: clip; transition: background-color .35s, color .35s; }
+h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: -0.025em; text-wrap: balance; }
+:lang(ja) h1, :lang(ja) h2, :lang(ja) h3 { word-break: auto-phrase; line-break: strict; letter-spacing: 0; }
+code, pre, kbd { font-family: var(--font-mono); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 10px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip { position: absolute; left: 1rem; top: -4rem; z-index: 100; padding: .6rem 1rem; border-radius: 10px; background: var(--ink); color: var(--ink-fg); transition: top .2s; }
+.skip:focus { top: 1rem; }
+.gf { width: 1.15em; height: 1.15em; flex: none; display: inline-block; vertical-align: -0.2em; }
+.wrap { width: 100%; max-width: 76rem; margin-inline: auto; padding-inline: 1.25rem; }
+@media (min-width: 768px) { .wrap { padding-inline: 2rem; } }
+.cols { display: grid; gap: 1.25rem; }
+@media (min-width: 768px) { .cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1024px) { .cols-2-lg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .compat { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 640px) and (max-width: 1023px) { .compat { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cols > *, .play > *, .bento > *, .hero-layout > * { min-width: 0; }
+.mt-s { margin-top: 1.25rem; } .mt-m { margin-top: 2rem; } .mt-l { margin-top: 3rem; } .mt-xl { margin-top: 4.5rem; }
+
+/* --- header ------------------------------------------------------------ */
+.topbar { position: sticky; top: 0; z-index: 50; transition: background .3s, box-shadow .3s, border-color .3s; border-bottom: 1px solid transparent; }
+.topbar.scrolled { backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); background: color-mix(in oklab, var(--background) 72%, transparent); border-color: var(--line); box-shadow: 0 10px 30px -22px var(--shadow); }
+.topbar-inner { display: flex; align-items: center; gap: .75rem; height: 4.5rem; transition: height .3s; }
+.topbar.scrolled .topbar-inner { height: 3.6rem; }
+.brand { display: inline-flex; align-items: center; gap: .6rem; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; text-decoration: none; letter-spacing: -0.03em; color: var(--foreground); }
+.brand img { width: 34px; height: 34px; border-radius: 10px; box-shadow: 0 6px 16px -8px var(--shadow); transition: transform .3s; }
+.brand:hover img { transform: rotate(-8deg) scale(1.06); }
+.nav { display: none; gap: .15rem; margin-left: 1rem; padding: .25rem; border-radius: 14px; border: 1px solid var(--line); background: var(--glass); }
+.nav a { padding: .4rem .8rem; border-radius: 10px; text-decoration: none; font-size: .9rem; color: var(--muted-foreground); transition: color .2s, background .2s; }
+.nav a:hover { color: var(--foreground); background: var(--chip); }
+@media (min-width: 980px) { .nav { display: flex; } }
+.tools { margin-left: auto; display: flex; align-items: center; gap: .45rem; }
+.icon-btn { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 12px; border: 1px solid var(--line); background: var(--glass); color: var(--foreground); text-decoration: none; transition: transform .2s, background .2s; }
+.icon-btn:hover { background: var(--chip); transform: translateY(-1px); }
+.switch { appearance: none; border: 1px solid var(--line); background: var(--glass); color: var(--foreground); border-radius: 999px; width: 4.4rem; height: 2.5rem; padding: 0; cursor: pointer; position: relative; flex: none; }
+.switch .track-ic { position: absolute; top: 50%; transform: translateY(-50%); opacity: .5; display: grid; }
+.switch .track-ic.s { left: .7rem; } .switch .track-ic.m { right: .7rem; }
+.switch .track-ic .gf { width: .9rem; height: .9rem; }
+.switch .knob { position: absolute; top: .22rem; left: .25rem; width: 1.95rem; height: 1.95rem; border-radius: 50%; background: linear-gradient(145deg, #ffd27a, #f4a52c); color: #3b2405; display: grid; place-items: center; transition: transform .35s cubic-bezier(.3,1.3,.6,1), background .3s; box-shadow: 0 4px 12px -4px rgb(0 0 0 / .45), inset 0 1px 0 rgb(255 255 255 / .6); }
+.switch[aria-checked="true"] .knob { transform: translateX(1.9rem); background: linear-gradient(145deg, #eef0ff, #9aa7ff); color: #1b2150; }
+.switch .knob .gf { width: 1rem; height: 1rem; }
+.lang { position: relative; }
+.lang-button { appearance: none; display: inline-flex; align-items: center; gap: .4rem; height: 2.5rem; padding: 0 .7rem; border-radius: 12px; border: 1px solid var(--line); background: var(--glass); color: var(--foreground); cursor: pointer; font: 500 .88rem var(--font-sans); }
+.lang-button:hover { background: var(--chip); }
+.lang-button .chev { display: grid; transition: transform .2s; }
+.lang-button[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.lang-list { position: absolute; right: 0; top: calc(100% + .5rem); min-width: 12.5rem; margin: 0; padding: .4rem; list-style: none; border-radius: 16px; border: 1px solid var(--line); background: var(--popover); backdrop-filter: blur(20px); box-shadow: 0 24px 60px -20px var(--shadow); z-index: 60; }
+.lang-list:focus { outline: none; }
+.lang-list:focus-visible { outline: 2px solid var(--ring); }
+.lang-list li { display: flex; align-items: center; gap: .75rem; padding: .55rem .75rem; border-radius: 10px; cursor: pointer; font-size: .92rem; }
+.lang-list li.active { background: var(--chip); }
+.lang-list li small { color: var(--muted-foreground); font-family: var(--font-mono); font-size: .7rem; text-transform: uppercase; margin-left: auto; }
+.lang-list li[aria-selected="true"]::after { content: ''; width: .45rem; height: .45rem; border-radius: 50%; background: var(--amber); }
+
+/* --- shared pieces ------------------------------------------------------- */
+.eyebrow { display: inline-flex; align-items: center; gap: .55rem; padding: .3rem .8rem .3rem .3rem; border-radius: 999px; border: 1px solid var(--line); background: var(--glass); font-family: var(--font-mono); font-size: .72rem; text-transform: uppercase; letter-spacing: .12em; color: var(--eyebrow); font-weight: 600; }
+.eyebrow .tile { width: 1.6rem; height: 1.6rem; border-radius: 50%; }
+.eyebrow .tile .gf { width: .85rem; height: .85rem; }
+.h2 { font-size: clamp(2.1rem, 4.6vw, 3.4rem); line-height: 1.03; font-weight: 800; margin: 1.1rem 0 1rem; }
+:lang(ja) .h2 { font-size: clamp(1.8rem, 3.8vw, 2.8rem); line-height: 1.2; }
+.lead { font-size: clamp(1.03rem, 1.5vw, 1.18rem); line-height: 1.65; color: var(--muted-foreground); max-width: 42rem; text-wrap: pretty; }
+.section { padding: clamp(4.5rem, 9vw, 8rem) 0; position: relative; }
+.band { background: var(--band); border-block: 1px solid var(--line); }
+.band-grid { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(var(--dot) 1px, transparent 1.3px); background-size: 22px 22px; mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent); }
+.band > .wrap { position: relative; }
+.section-head { max-width: 46rem; }
+.center { text-align: center; margin-inline: auto; }
+
+/* icon tiles: gradient chip with inner glow */
+.tile { --t1: #ffc35c; --t2: #e5772a; display: inline-grid; place-items: center; width: 3rem; height: 3rem; border-radius: 14px; color: #fff; background: radial-gradient(120% 120% at 28% 12%, color-mix(in oklab, white 38%, var(--t1)), var(--t1) 45%, var(--t2)); box-shadow: inset 0 1px 0 rgb(255 255 255 / .5), inset 0 -10px 18px -10px rgb(0 0 0 / .3), 0 10px 24px -12px var(--t2); transition: transform .4s cubic-bezier(.3,1.4,.6,1); flex: none; }
+.tile .gf { width: 1.35rem; height: 1.35rem; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .25)); }
+.tile.teal { --t1: #2dd4bf; --t2: #0f8f86; }
+.tile.violet { --t1: #a78bfa; --t2: #6d4ae0; }
+.tile.sky { --t1: #60a5fa; --t2: #2563eb; }
+.tile.rose { --t1: #fb7185; --t2: #d9344f; }
+.tile.lime { --t1: #8bd33a; --t2: #3f8a12; }
+.tile.slate { --t1: #94a3b8; --t2: #475569; }
+.card:hover .tile { transform: translateY(-3px) rotate(-6deg) scale(1.06); }
+
+.card { position: relative; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); padding: 1.7rem; overflow: hidden; transition: transform .4s cubic-bezier(.2,.8,.2,1), box-shadow .4s, border-color .4s; box-shadow: 0 1px 0 var(--card-hi) inset, 0 20px 40px -32px var(--shadow); }
+.card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklab, var(--amber) 12%, transparent), transparent 45%); opacity: 0; transition: opacity .4s; }
+.card:hover { transform: translateY(-4px); box-shadow: 0 1px 0 var(--card-hi) inset, 0 34px 60px -34px var(--shadow); border-color: color-mix(in oklab, var(--amber) 40%, var(--line)); }
+.card:hover::after { opacity: 1; }
+.card h3 { font-size: 1.22rem; font-weight: 700; margin: 1.1rem 0 .5rem; }
+.card p { color: var(--muted-foreground); line-height: 1.62; font-size: .97rem; }
+.card.static:hover { transform: none; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; padding: .9rem 1.35rem; border-radius: 14px; font-weight: 600; font-size: 1rem; text-decoration: none; border: 1px solid transparent; transition: transform .2s, box-shadow .2s, background .2s; cursor: pointer; }
+.btn:hover { transform: translateY(-2px); }
+.btn-amber { background: linear-gradient(135deg, #ffd27a, #f4a52c 55%, #e5772a); color: #2a1703; box-shadow: 0 14px 34px -14px #e5772a, inset 0 1px 0 rgb(255 255 255 / .6); }
+.btn-amber:hover { box-shadow: 0 20px 44px -14px #e5772a, inset 0 1px 0 rgb(255 255 255 / .6); }
+.btn-glass { border-color: var(--line-strong); background: var(--glass); backdrop-filter: blur(10px); color: var(--foreground); }
+.btn-glass:hover { background: var(--chip); }
+
+/* code windows */
+.win { border-radius: 18px; border: 1px solid var(--win-line); background: var(--win); box-shadow: 0 30px 60px -34px var(--shadow), 0 1px 0 var(--card-hi) inset; overflow: hidden; color: var(--win-fg); }
+.win-bar { display: flex; align-items: center; gap: .45rem; padding: .7rem .95rem; border-bottom: 1px solid var(--win-line); background: var(--win-bar); font-size: .78rem; color: var(--win-muted); }
+.win-bar i { width: .7rem; height: .7rem; border-radius: 50%; background: #ff6b5f; flex: none; }
+.win-bar i:nth-child(2) { background: #febc2e; } .win-bar i:nth-child(3) { background: #28c840; }
+.win-title { margin-left: .5rem; font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.win-tab { margin-left: .6rem; padding: .2rem .65rem; border-radius: 7px; background: var(--win); border: 1px solid var(--win-line); font-family: var(--font-mono); color: var(--win-fg); }
+.win-body { display: grid; grid-template-columns: auto minmax(0, 1fr); font-family: var(--font-mono); font-size: .82rem; line-height: 1.75; }
+.win-gutter { margin: 0; padding: 1rem .55rem 1rem .9rem; text-align: right; color: var(--win-muted); opacity: .55; user-select: none; border-right: 1px solid var(--win-line); background: none; }
+.win pre.code, .out pre.code { margin: 0; padding: 1rem 1.15rem; overflow: auto; tab-size: 2; background: none; color: var(--win-fg); }
+.tk-k { color: var(--tk-k); } .tk-s { color: var(--tk-s); } .tk-n { color: var(--tk-n); } .tk-p { color: var(--tk-p); } .tk-f { color: var(--tk-f); } .tk-c { color: var(--win-muted); font-style: italic; } .tk-o { color: var(--win-muted); }
+.tk-key { color: var(--tk-p); font-weight: 600; } .tk-bad { color: var(--err-fg); } .tk-fix { color: var(--tk-s); }
+
+/* tabs */
+.ytablist { display: inline-flex; gap: .25rem; padding: .3rem; border-radius: 14px; background: var(--chip); border: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.ytablist::-webkit-scrollbar { display: none; }
+.ytab { appearance: none; border: 0; background: transparent; color: var(--muted-foreground); padding: .5rem .9rem; border-radius: 10px; font: 500 .86rem var(--font-sans); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: .45rem; transition: background .2s, color .2s; }
+.ytab:hover { color: var(--foreground); }
+.ytab[aria-selected="true"] { background: var(--card-solid); color: var(--foreground); box-shadow: 0 2px 10px -3px var(--shadow); }
+.ytab .count { display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; padding: 0 .3rem; border-radius: 99px; background: #e5484d; color: #fff; font-size: .7rem; font-weight: 700; }
+
+/* reveal */
+[data-reveal] { opacity: 0; transform: translateY(26px); transition: opacity .9s cubic-bezier(.2,.8,.2,1), transform .9s cubic-bezier(.2,.8,.2,1); transition-delay: calc(var(--i, 0) * 80ms); }
+[data-reveal].is-in { opacity: 1; transform: none; }
+
+/* --- hero ---------------------------------------------------------------- */
+.hero { position: relative; isolation: isolate; overflow: hidden; margin-top: -4.5rem; padding: calc(4.5rem + clamp(2.5rem, 6vw, 5rem)) 0 clamp(3.5rem, 7vw, 6rem); }
+.aurora { position: absolute; inset: -30% -20% -10%; z-index: -3; filter: blur(70px) saturate(1.3); opacity: var(--aurora-opacity); pointer-events: none; }
+.aurora i { position: absolute; border-radius: 50%; animation: drift 24s ease-in-out infinite alternate; }
+.aurora i:nth-child(1) { width: 52vw; height: 52vw; left: -4%; top: 4%; background: radial-gradient(circle, var(--au-1) 0%, transparent 62%); }
+.aurora i:nth-child(2) { width: 46vw; height: 46vw; right: -6%; top: -8%; background: radial-gradient(circle, var(--au-2) 0%, transparent 62%); animation-duration: 28s; animation-delay: -7s; }
+.aurora i:nth-child(3) { width: 40vw; height: 40vw; left: 32%; top: 34%; background: radial-gradient(circle, var(--au-3) 0%, transparent 60%); animation-duration: 32s; animation-delay: -12s; }
+.aurora i:nth-child(4) { width: 34vw; height: 34vw; right: 10%; bottom: -6%; background: radial-gradient(circle, var(--au-4) 0%, transparent 60%); animation-duration: 26s; animation-delay: -3s; }
+@keyframes drift { 0% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(7vw,-5vh,0) scale(1.15); } 100% { transform: translate3d(-6vw,6vh,0) scale(.92); } }
+.grain { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain); mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.hero-lines { position: absolute; inset: 0; z-index: -2; pointer-events: none; background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 10%, transparent 75%); -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 10%, transparent 75%); }
+.hero-layout { display: grid; gap: 3.5rem; align-items: center; }
+@media (min-width: 1080px) { .hero-layout { grid-template-columns: 1.05fr 1fr; gap: 2.5rem; } }
+.pill { display: inline-flex; align-items: center; gap: .55rem; padding: .35rem .95rem .35rem .4rem; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--glass); backdrop-filter: blur(10px); font-size: .86rem; color: var(--foreground); text-decoration: none; max-width: 100%; }
+.pill .tile { width: 1.7rem; height: 1.7rem; border-radius: 50%; }
+.pill .tile .gf { width: .9rem; height: .9rem; }
+.pill:hover .arrow { transform: translateX(3px); }
+.pill .arrow { display: grid; transition: transform .2s; color: var(--muted-foreground); }
+.hero h1 { font-size: clamp(2.6rem, 5.3vw, 4.6rem); line-height: .96; font-weight: 800; margin: 1.5rem 0 1.4rem; letter-spacing: -0.045em; }
+:lang(ja) .hero h1 { font-size: clamp(2.2rem, 5.4vw, 4.2rem); line-height: 1.12; letter-spacing: -0.01em; }
+.hero h1 .hl { display: block; background: linear-gradient(100deg, var(--hl-1), var(--hl-2) 45%, var(--hl-3)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .08em; }
+.install { display: inline-flex; align-items: center; gap: .9rem; padding: .45rem .45rem .45rem 1.1rem; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--card); backdrop-filter: blur(12px); font-family: var(--font-mono); font-size: .98rem; box-shadow: 0 16px 40px -26px var(--shadow); max-width: 100%; }
+.install .dollar { color: var(--ember); }
+.ycopy { appearance: none; display: inline-flex; align-items: center; gap: .4rem; border: 0; border-radius: 11px; padding: .6rem .85rem; background: var(--ink); color: var(--ink-fg); cursor: pointer; font: 600 .84rem var(--font-sans); transition: background .2s, transform .2s; }
+.ycopy:hover { transform: translateY(-1px); }
+.ycopy.done { background: #1f9d63; color: #fff; }
+.cta-row { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.6rem; }
+.trust { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-top: 1.8rem; color: var(--muted-foreground); font-size: .86rem; }
+.trust span { display: inline-flex; align-items: center; gap: .4rem; }
+.trust .gf { color: var(--ok-fg); }
+
+.stage { position: relative; perspective: 1600px; padding-bottom: 4rem; }
+.beam { position: absolute; left: 50%; top: 40%; width: 110%; aspect-ratio: 1; transform: translate(-50%, -50%); background: conic-gradient(from 200deg, transparent 0deg, var(--beam) 40deg, transparent 90deg, transparent 180deg, var(--beam) 230deg, transparent 280deg); filter: blur(44px); opacity: .75; animation: spin 36s linear infinite; z-index: -1; border-radius: 50%; pointer-events: none; }
+@keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.art-hero { width: 100%; height: auto; display: block; transform: translate3d(var(--px, 0px), var(--py, 0px), 0); transition: transform .6s cubic-bezier(.2,.8,.2,1); filter: drop-shadow(0 30px 40px var(--shadow)); mask-image: radial-gradient(ellipse 75% 80% at 50% 42%, #000 62%, transparent 92%); -webkit-mask-image: radial-gradient(ellipse 75% 80% at 50% 42%, #000 62%, transparent 92%); }
+.hero-win { position: absolute; right: -2%; bottom: 0; width: min(22rem, 64%); transform: perspective(1200px) rotateY(-14deg) rotateX(5deg) translate3d(calc(var(--px, 0px) * -1.6), calc(var(--py, 0px) * -1.6), 0); transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.hero-win .win-body { font-size: .72rem; }
+.hero-win pre.code { padding: .8rem .9rem; overflow: hidden; }
+.chip-float { position: absolute; display: inline-flex; align-items: center; gap: .55rem; padding: .5rem .85rem .5rem .5rem; border-radius: 14px; border: 1px solid var(--line); background: var(--popover); backdrop-filter: blur(14px); box-shadow: 0 18px 36px -20px var(--shadow); font: 500 .8rem var(--font-mono); white-space: nowrap; animation: bob 7s ease-in-out infinite; color: var(--foreground); }
+.chip-float .tile { width: 1.75rem; height: 1.75rem; border-radius: 9px; }
+.chip-float .tile .gf { width: .95rem; height: .95rem; }
+.chip-float small { color: var(--muted-foreground); font-family: var(--font-sans); font-size: .78rem; }
+.chip-a { right: 1%; top: 2%; }
+.chip-b { left: -2%; bottom: 14%; animation-delay: -2.5s; }
+.chip-c { left: 4%; top: 6%; animation-delay: -4.5s; }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+
+/* hero art motion */
+.art-hero .a-yak { animation: sway 6s ease-in-out infinite; }
+.art-hero .a-crates { animation: jiggle 3.2s ease-in-out infinite; transform-origin: 330px 200px; }
+.art-hero .a-head { animation: nod 5s ease-in-out infinite; transform-origin: 175px 300px; }
+.art-hero .a-eye-l, .art-hero .a-eye-r { animation: blink 6s infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes sway { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes jiggle { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-1.4deg); } }
+@keyframes nod { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(3deg); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+.a-spark, .s-spark { fill: var(--art-spark); animation: twinkle 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes twinkle { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+.a-dust { fill: var(--art-spark); opacity: .5; animation: rise 9s linear infinite; }
+@keyframes rise { from { transform: translateY(20px); opacity: 0; } 30% { opacity: .7; } to { transform: translateY(-40px); opacity: 0; } }
+
+/* art palette classes */
+.a-snow { fill: var(--art-snow); }
+.a-leg { fill: var(--art-hide-3); } .a-leg-far { fill: var(--art-hide-far); } .a-hoof { fill: var(--art-hoof); }
+.a-fur { fill: var(--art-hide-2); } .a-fur-dark { fill: var(--art-hide-3); }
+.a-highlight { fill: var(--art-hide-hi); opacity: .55; }
+.a-tail { stroke: var(--art-hide-2); stroke-width: 9; stroke-linecap: round; } .a-tail-tuft { fill: var(--art-hide-3); }
+.a-blanket-stripe { stroke: var(--art-stripe); stroke-width: 3; stroke-dasharray: 8 6; }
+.a-tassel { stroke: var(--art-stripe); stroke-width: 3; stroke-linecap: round; }
+.a-crate-body { fill: url(#g-crate); } .a-crate-top { fill: var(--art-crate-top); } .a-crate-line { stroke: var(--art-crate-line); stroke-width: 1.6; } .a-crate-edge { stroke: var(--art-crate-edge); stroke-width: 2; }
+.a-nail { fill: var(--art-crate-edge); } .a-tag { fill: var(--art-tag); } .a-tag-hole { fill: var(--art-crate-edge); }
+.a-tag-text { font: 700 10px var(--font-mono); fill: #172036; letter-spacing: .04em; }
+.a-rope { stroke: var(--art-rope); stroke-width: 3; stroke-linecap: round; }
+.a-ear { fill: var(--art-hide-3); } .a-muzzle { fill: var(--art-muzzle); } .a-nostril { fill: var(--art-nostril); }
+.a-smile { stroke: var(--art-nostril); stroke-width: 2.4; stroke-linecap: round; }
+.a-eye { fill: #1b1410; } .a-eye-shine { fill: #fff; } .a-blush { fill: #ff7d6b; opacity: .35; }
+.a-horn-solid { fill: var(--art-horn-2); }
+.art-spot { display: block; width: 100%; height: auto; }
+.s-paper { fill: var(--card-solid); stroke: var(--line-strong); stroke-width: 1.5; } .s-clip { fill: var(--amber); }
+.s-ok { fill: #22b07d; } .s-bad { fill: #e5484d; } .s-mark { stroke: #fff; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.s-line { fill: var(--line-strong); } .s-line-soft { fill: var(--line); }
+.s-vault { fill: var(--art-vault-1); } .s-vault-in { fill: var(--art-vault-2); } .s-dial { fill: var(--art-vault-1); stroke: var(--amber); stroke-width: 3; }
+.s-dial-in { fill: var(--art-vault-2); } .s-dial-tick, .s-dial-hub { fill: var(--amber); }
+.s-dial-spin { animation: dial 8s cubic-bezier(.6,0,.4,1) infinite; transform-origin: 110px 76px; }
+@keyframes dial { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(120deg); } 60% { transform: rotate(-60deg); } }
+.s-chip { fill: var(--ink); } .s-dot { fill: var(--amber); }
+.s-tag-str { fill: var(--chip); stroke: var(--line-strong); } .s-tag-num { fill: var(--amber); } .s-type { fill: var(--ink); } .s-type-soft { fill: var(--chip); }
+.s-mono { font: 600 13px var(--font-mono); fill: var(--foreground); } .s-mono-strong { fill: #2a1703; } .s-small { font-size: 10.5px; }
+.s-type + .s-mono { fill: var(--ink-fg); }
+.s-arrow { stroke: var(--muted-foreground); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.s-box { stroke: rgb(0 0 0 / .12); } .s-box-0 { fill: #5fa04e; } .s-box-1 { fill: #f0c9a0; } .s-box-2 { fill: #2b3a67; } .s-box-3 { fill: #f4b740; } .s-box-4 { fill: #3b82f6; }
+.s-box-top { fill: rgb(255 255 255 / .28); } .s-on-box { fill: #fff; font-weight: 700; }
+.s-box-1 + .s-box-top + .s-on-box, .s-box-3 + .s-box-top + .s-on-box { fill: #2a1703; }
+.s-float { animation: bob 6s ease-in-out infinite; }
+.c-sun { fill: var(--art-sun); opacity: .9; } .c-body { fill: var(--art-hide-2); } .c-fur, .c-head { fill: var(--art-hide-3); } .c-crate { fill: var(--amber); stroke: var(--art-crate-edge); stroke-width: 2; }
+.c-pole { stroke: var(--cta-fg); stroke-width: 3; stroke-linecap: round; } .c-flag { fill: var(--ember); animation: flap 2.4s ease-in-out infinite; transform-origin: 396px 75px; }
+@keyframes flap { 0%, 100% { transform: skewY(0); } 50% { transform: skewY(-6deg) scaleX(.94); } }
+
+/* stats strip */
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--line); margin-top: clamp(1rem, 3vw, 2rem); box-shadow: 0 30px 60px -44px var(--shadow); }
+@media (min-width: 768px) { .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.stat { background: var(--card-solid); padding: 1.4rem 1.5rem; }
+.stat b { display: block; font-family: var(--font-display); font-size: clamp(2rem, 4vw, 2.8rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1; color: var(--foreground); font-variant-numeric: tabular-nums; }
+.stat b em { font-style: normal; font-size: .5em; color: var(--ember); margin-left: .15em; letter-spacing: 0; }
+.stat > span { display: block; margin-top: .55rem; color: var(--muted-foreground); font-size: .86rem; line-height: 1.4; }
+
+/* --- playground ---------------------------------------------------------- */
+.play { display: grid; gap: 1.25rem; margin-top: 3rem; }
+@media (min-width: 1024px) { .play { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); } }
+.panel { border-radius: 24px; padding: 1rem; display: flex; flex-direction: column; gap: .9rem; min-width: 0; border: 1px solid var(--line); background: var(--card); backdrop-filter: blur(10px); box-shadow: 0 1px 0 var(--card-hi) inset, 0 40px 80px -46px var(--shadow); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; }
+.panel-stack { display: grid; gap: .8rem; }
+.ysegs { display: flex; flex-wrap: wrap; gap: .35rem; }
+.seg { appearance: none; border: 1px solid var(--line-strong); background: transparent; color: var(--muted-foreground); border-radius: 999px; padding: .4rem .85rem; font: 500 .8rem var(--font-sans); cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: .35rem; }
+.seg:hover { color: var(--foreground); }
+.seg[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--ink-fg); }
+.editor { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); border-radius: 16px; background: var(--win); border: 1px solid var(--win-line); height: 23rem; overflow: hidden; font-family: var(--font-mono); font-size: .84rem; line-height: 1.7; color: var(--win-fg); }
+.editor:focus-within { border-color: var(--ring); box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 22%, transparent); }
+.editor-gutter { margin: 0; padding: 1rem .6rem 1rem .9rem; text-align: right; color: var(--win-muted); opacity: .6; user-select: none; overflow: hidden; border-right: 1px solid var(--win-line); min-width: 2.6rem; font: inherit; background: none; }
+.editor-body { position: relative; min-width: 0; }
+.editor-hl, .editor-input { position: absolute; inset: 0; margin: 0; padding: 1rem; font: inherit; line-height: inherit; white-space: pre; overflow: auto; tab-size: 2; letter-spacing: 0; word-spacing: 0; }
+.editor-hl { pointer-events: none; color: var(--win-fg); scrollbar-width: none; background: none; }
+.editor-hl::-webkit-scrollbar { display: none; }
+.editor-input { appearance: none; -webkit-appearance: none; resize: none; border: 0; outline: none; background: transparent; color: transparent; caret-color: var(--ember); width: 100%; height: 100%; }
+.editor-input::selection { background: color-mix(in oklab, var(--amber) 35%, transparent); color: transparent; }
+.play-status { display: inline-flex; align-items: center; gap: .45rem; padding: .35rem .75rem; border-radius: 99px; font-size: .8rem; font-weight: 600; white-space: nowrap; max-width: 100%; }
+.play-status.ok { background: color-mix(in oklab, #22b07d 16%, transparent); color: var(--ok-fg); }
+.play-status.err { background: color-mix(in oklab, #e5484d 14%, transparent); color: var(--err-fg); }
+.out { height: 23rem; border-radius: 16px; background: var(--win); border: 1px solid var(--win-line); overflow: auto; font-family: var(--font-mono); font-size: .82rem; line-height: 1.7; color: var(--win-fg); }
+.out-rows { padding: .6rem; display: grid; gap: .15rem; }
+.out-row { display: grid; grid-template-columns: minmax(7.5rem, auto) minmax(0, 1fr); gap: .1rem 1rem; padding: .45rem .7rem; border-radius: 10px; align-items: baseline; animation: rowin .4s both; }
+@keyframes rowin { from { opacity: 0; transform: translateX(-6px); } }
+.out-row:hover { background: color-mix(in oklab, var(--win-fg) 6%, transparent); }
+.out-row .k { color: var(--tk-p); font-weight: 600; }
+.out-row .v { color: var(--tk-s); overflow-wrap: anywhere; }
+.out-row .v.secret { color: var(--tk-n); }
+.out-row .t { grid-column: 2; color: var(--win-muted); font-size: .74rem; }
+.out-row .from { margin-left: .5rem; font-family: var(--font-sans); font-size: .68rem; padding: .05rem .45rem; border-radius: 6px; background: color-mix(in oklab, var(--win-fg) 10%, transparent); color: var(--win-muted); font-style: normal; }
+.out > div > pre { margin: 0; padding: 1rem 1.1rem; white-space: pre; background: none; color: var(--win-fg); }
+.out-empty { padding: 1.6rem; color: var(--win-muted); font-family: var(--font-sans); font-size: .95rem; display: grid; gap: 1rem; justify-items: center; text-align: center; }
+.out-empty .art-spot { width: 13rem; }
+.yhint { font-size: .82rem; color: var(--muted-foreground); display: flex; gap: .5rem; align-items: flex-start; line-height: 1.5; }
+
+/* --- how to steps --------------------------------------------------------- */
+.ysteps { list-style: none; padding: 0; margin-inline: 0; display: grid; gap: 1.25rem; text-align: left; }
+@media (min-width: 960px) { .ysteps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ysteps > li { min-width: 0; }
+
+.ystep { display: flex; flex-direction: column; }
+.ystep-n { display: inline-grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; font: 800 1.15rem var(--font-display); color: #2a1703; background: linear-gradient(135deg, #ffd27a, #f4a52c 55%, #e5772a); box-shadow: 0 10px 24px -12px #e5772a, inset 0 1px 0 rgb(255 255 255 / .6); }
+.ystep .install, .ystep .win { margin-top: auto; }
+.ystep p { margin-bottom: 1.2rem; }
+.ystep-install { justify-content: space-between; width: 100%; }
+.ystep-win .win-body { font-size: .74rem; }
+
+/* --- bento --------------------------------------------------------------- */
+.bento { display: grid; gap: 1rem; margin-top: 3rem; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 700px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .b-big, .b-wide { grid-column: span 2; } }
+@media (min-width: 1080px) { .bento { grid-template-columns: repeat(4, minmax(0, 1fr)); } .b-big { grid-column: span 2; grid-row: span 2; } .b-wide { grid-column: span 2; } }
+.bento .card { display: flex; flex-direction: column; }
+.bento .art-spot { max-width: 15rem; margin: auto auto 0; padding-top: 1rem; }
+.b-big .art-spot { max-width: 17rem; }
+.mini-report { margin-top: 1.3rem; }
+.mini-report .win-body { font-size: .72rem; }
+.mini-report pre.code { padding: .8rem; }
+.big-num { font-family: var(--font-display); font-weight: 800; font-size: clamp(3rem, 6vw, 4.4rem); letter-spacing: -0.05em; line-height: 1; margin-top: auto; padding-top: 1.2rem; background: linear-gradient(120deg, var(--hl-1), var(--hl-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: auto; padding-top: 1.1rem; }
+.chip { display: inline-flex; align-items: center; gap: .35rem; padding: .35rem .65rem; border-radius: 9px; background: var(--chip); border: 1px solid var(--line); font: 500 .78rem var(--font-mono); }
+.chip.on { background: color-mix(in oklab, #22b07d 14%, transparent); color: var(--ok-fg); border-color: color-mix(in oklab, #22b07d 32%, transparent); }
+.chip.off { background: color-mix(in oklab, #e5484d 11%, transparent); color: var(--err-fg); border-color: color-mix(in oklab, #e5484d 26%, transparent); text-decoration: line-through; }
+.chip.masked b { color: var(--tk-n); }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: auto; padding-top: 1.1rem; }
+.split div { border-radius: 12px; padding: .7rem .8rem; background: var(--chip); border: 1px solid var(--line); font: .74rem/1.5 var(--font-mono); overflow-wrap: anywhere; }
+.split b { display: block; font-family: var(--font-sans); font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground); margin-bottom: .25rem; }
+.split .bad { color: var(--err-fg); }
+
+/* --- tables -------------------------------------------------------------- */
+.table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); box-shadow: 0 30px 60px -44px var(--shadow); }
+.table-yak { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.table-yak.wide { min-width: 44rem; }
+.table-yak th, .table-yak td { text-align: left; padding: .85rem 1rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table-yak tr:last-child td, .table-yak tr:last-child th { border-bottom: 0; }
+.table-yak thead th { font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground); font-weight: 600; }
+.table-yak tbody th { font-weight: 600; font-size: .9rem; }
+.table-yak td code { font-size: .84em; color: var(--tk-p); font-weight: 600; white-space: nowrap; }
+.table-yak tbody tr:hover { background: color-mix(in oklab, var(--foreground) 3%, transparent); }
+.table-yak .me { background: color-mix(in oklab, var(--amber) 11%, transparent); }
+.table-yak thead .me { color: var(--foreground); position: relative; font-size: .85rem; letter-spacing: 0; text-transform: none; }
+.table-yak thead .me::before { content: ''; position: absolute; inset: 0 0 auto; height: 3px; background: linear-gradient(90deg, var(--amber), var(--ember)); }
+.mark { display: inline-flex; align-items: center; gap: .45rem; }
+.mark i { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; flex: none; }
+.mark i .gf { width: .8rem; height: .8rem; }
+.mark.yes { color: var(--ok-fg); font-weight: 600; } .mark.yes i { background: #22b07d; color: #fff; }
+.mark.no { color: var(--muted-foreground); } .mark.no i { background: var(--chip); color: var(--muted-foreground); }
+
+/* --- bench --------------------------------------------------------------- */
+.bars { display: grid; gap: 1rem; }
+.bar { display: grid; grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr); gap: .4rem 1.2rem; align-items: center; }
+@media (max-width: 640px) { .bar { grid-template-columns: minmax(0, 1fr); } }
+.bar-label { font-size: .9rem; font-weight: 600; }
+.bar-label small { display: block; color: var(--muted-foreground); font-weight: 400; font-size: .76rem; }
+.bar-track { position: relative; height: 2.4rem; border-radius: 12px; background: var(--chip); overflow: hidden; }
+.bar-fill { position: absolute; inset: 0; width: 100%; border-radius: 12px; background: linear-gradient(90deg, var(--bar-1), var(--bar-2)); transform-origin: left; transform: scaleX(0); transition: transform 1.5s cubic-bezier(.2,.8,.2,1); }
+.bar.me .bar-fill { background: linear-gradient(90deg, #ffd27a, #f4a52c 55%, #e5772a); box-shadow: 0 0 30px -4px #f4a52c; }
+.bar.base .bar-fill { background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--foreground) 16%, transparent) 0 6px, color-mix(in oklab, var(--foreground) 7%, transparent) 6px 12px); }
+.is-in .bar-fill { transform: scaleX(var(--w)); }
+.bar-value { position: absolute; right: .8rem; top: 50%; transform: translateY(-50%); font-family: var(--font-mono); font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bench-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.6rem; }
+.bench-head h3 { margin: 0; }
+.bench-head p { margin-top: .2rem; }
+
+/* --- faq ----------------------------------------------------------------- */
+.faq-list { border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); padding: .4rem 1.4rem; box-shadow: 0 30px 60px -48px var(--shadow); }
+.faq-item + .faq-item { border-top: 1px solid var(--line); }
+.faq-item h3 { margin: 0; font-family: var(--font-sans); letter-spacing: 0; }
+.faq-q { appearance: none; width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 1rem; text-align: left; background: none; border: 0; padding: 1.3rem 0; font: 600 1.05rem var(--font-sans); color: var(--foreground); cursor: pointer; }
+.faq-q .plus { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--chip); transition: transform .3s, background .3s; flex: none; }
+.faq-q[aria-expanded="true"] .plus { transform: rotate(180deg); background: var(--amber); color: #2a1703; }
+.faq-a { padding: 0 0 1.4rem; color: var(--muted-foreground); line-height: 1.7; max-width: 46rem; }
+.faq-a code { font-size: .88em; padding: .1rem .35rem; border-radius: 6px; background: var(--chip); color: var(--foreground); }
+
+/* --- closing CTA ---------------------------------------------------------- */
+.cta-band { position: relative; overflow: hidden; border-radius: 32px; padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 5vw, 4rem) 0; background: var(--cta-bg); color: var(--cta-fg); isolation: isolate; border: 1px solid var(--line); box-shadow: 0 40px 80px -50px var(--shadow); }
+.cta-band::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 80% at 85% 15%, color-mix(in oklab, var(--amber) 40%, transparent), transparent 70%), radial-gradient(50% 70% at 5% 95%, color-mix(in oklab, #6d4ae0 28%, transparent), transparent 70%); }
+.cta-band h2 { font-size: clamp(2rem, 4.5vw, 3.2rem); font-weight: 800; line-height: 1.04; max-width: 36rem; }
+.cta-band p { margin-top: 1rem; max-width: 34rem; opacity: .85; line-height: 1.65; }
+.cta-band .btn-glass { color: var(--cta-fg); border-color: color-mix(in oklab, var(--cta-fg) 25%, transparent); background: color-mix(in oklab, var(--cta-fg) 8%, transparent); }
+.cta-band .art-cta { display: block; width: 100%; height: auto; margin-top: 1rem; }
+
+/* --- footer -------------------------------------------------------------- */
+.yfooter { padding: 4rem 0 3rem; font-size: .92rem; color: var(--muted-foreground); }
+.yfooter a { text-decoration: none; display: inline-flex; align-items: center; gap: .5rem; transition: color .2s; }
+.yfooter a:hover { color: var(--foreground); }
+.footer-grid { display: grid; gap: 2.5rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.footer-grid > :first-child { grid-column: 1 / -1; }
+@media (min-width: 768px) { .footer-grid { grid-template-columns: 1.6fr 1fr 1fr 1fr; } .footer-grid > :first-child { grid-column: auto; } }
+.yfooter h4 { color: var(--foreground); font-weight: 700; font-size: .95rem; margin: 0; }
+.yfooter ul { list-style: none; padding: 0; margin: .9rem 0 0; display: grid; gap: .6rem; }
+.yfooter p a, .footer-base a { text-decoration: underline; text-underline-offset: 3px; display: inline; }
+.footer-base { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  [data-reveal] { opacity: 1; transform: none; }
+  .bar-fill { transform: scaleX(var(--w)); }
+}
+@media (max-width: 560px) {
+  .install { font-size: .84rem; padding-left: .8rem; gap: .5rem; }
+  .out-row { grid-template-columns: minmax(0, 1fr); } .out-row .t { grid-column: 1; }
+  .brand span { display: none; }
+  .chip-float { font-size: .7rem; }
+  .chip-c, .chip-b { display: none; }
+  .hero-win { width: 80%; right: 0; }
+  .stage { padding-bottom: 6rem; }
+  .card { padding: 1.35rem; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">{{t:skip}}</a>
+
+<header class="topbar" id="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="{{base}}{{langPath}}" aria-label="envyak"><img src="{{base}}favicon.svg" alt="" width="34" height="34" decoding="async"><span>envyak</span></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#playground">{{t:navPlayground}}</a>
+      <a href="#features">{{t:navFeatures}}</a>
+      <a href="#api">{{t:navApi}}</a>
+      <a href="#bench">{{t:navBench}}</a>
+      <a href="#faq">{{t:navFaq}}</a>
+    </nav>
+    <div class="tools">
+      <div class="lang" v-data="languages()" @focusout="blur($event)">
+        <button type="button" id="lang-button" class="lang-button" aria-haspopup="listbox" aria-controls="lang-list" :aria-expanded="open ? 'true' : 'false'" aria-expanded="false" aria-label="{{t:langLabel}}: {{t:langName}}" @click="toggle()" @keydown="buttonKey($event)">
+          {{icon:globe}}<span>{{langShort}}</span><span class="chev">{{icon:chevron-down}}</span>
+        </button>
+        <ul id="lang-list" class="lang-list" role="listbox" tabindex="-1" aria-label="{{t:langLabel}}" v-show="open" style="display:none" :aria-activedescendant="'lang-opt-' + active" @keydown="listKey($event)">
+          <li v-for="(l, i) in langs" :id="'lang-opt-' + i" role="option" :aria-selected="l.current ? 'true' : 'false'" :class="{ active: i === active }" @click="choose(i)" @mousemove="active = i" :lang="l.code"><span v-text="l.name"></span><small v-text="l.code"></small></li>
+        </ul>
+      </div>
+      <button type="button" class="switch" role="switch" v-data="theme()" :aria-checked="dark ? 'true' : 'false'" aria-checked="false" aria-label="{{t:themeLabel}}" @click="toggle()">
+        <span class="track-ic s" aria-hidden="true">{{icon:sun}}</span><span class="track-ic m" aria-hidden="true">{{icon:moon}}</span>
+        <span class="knob" aria-hidden="true"><span v-show="!dark">{{icon:sun}}</span><span v-show="dark" style="display:none">{{icon:moon}}</span></span>
+      </button>
+      <a class="icon-btn" href="https://github.com/kwy404/envyak" aria-label="{{t:githubLabel}}">{{icon:brand-github}}</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="hero-lines" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="hero-layout">
+      <div>
+        <a class="pill" href="https://www.npmjs.com/package/envyak"><span class="tile">{{icon:package}}</span><span>{{t:heroBadge}}</span><span class="arrow">{{icon:arrow-right}}</span></a>
+        <h1>{{t:heroTitle1}} <span class="hl">{{t:heroTitle2}}</span></h1>
+        <p class="lead">{{t:heroLead}}</p>
+        <div class="mt-m" v-data="copier('npm i envyak')">
+          <div class="install">
+            <span><span class="dollar">$</span> npm i envyak</span>
+            <button type="button" class="ycopy" :class="{ done: done }" @click="copy()" aria-label="{{t:copyInstall}}">
+              <span v-show="!done">{{icon:copy}}</span><span v-show="done" style="display:none">{{icon:check}}</span>
+              <span v-text="done ? '{{t:copied}}' : '{{t:copy}}'">{{t:copy}}</span>
+            </button>
+            <span class="sr-only" aria-live="polite" v-text="done ? '{{t:copied}}' : ''"></span>
+          </div>
+        </div>
+        <div class="cta-row">
+          <a class="btn btn-amber" href="#playground">{{icon:sparkles}}{{t:ctaPlayground}}</a>
+          <a class="btn btn-glass" href="#api">{{icon:book}}{{t:ctaDocs}}</a>
+        </div>
+        <div class="trust"><span>{{icon:circle-check}} Node 18+</span><span>{{icon:circle-check}} Bun</span><span>{{icon:circle-check}} Deno</span><span>{{icon:circle-check}} Workers</span><span>{{icon:circle-check}} ESM + CJS</span></div>
+      </div>
+      <div class="stage" id="stage">
+        <div class="beam" aria-hidden="true"></div>
+        {{heroArt}}
+        <div class="win hero-win" aria-hidden="true">
+          <div class="win-bar"><i></i><i></i><i></i><span class="win-tab">config.ts</span></div>
+          {{code:hero}}
+        </div>
+        <div class="chip-float chip-a" aria-hidden="true"><span class="tile teal">{{icon:check}}</span>PORT: 8080 <small>number</small></div>
+        <div class="chip-float chip-b" aria-hidden="true"><span class="tile violet">{{icon:lock}}</span>API_KEY: [secret]</div>
+        <div class="chip-float chip-c" aria-hidden="true"><span class="tile rose">{{icon:list-checks}}</span><small>{{t:heroChipIssues}}</small></div>
+      </div>
+    </div>
+    <div class="stats" data-reveal>
+      <div class="stat"><b><span data-count="{{sizeKb}}" data-decimals="1">{{sizeKb}}</span><em>kB</em></b><span>{{t:statSize}}</span></div>
+      <div class="stat"><b data-count="0">0</b><span>{{t:statDeps}}</span></div>
+      <div class="stat"><b data-count="12">12</b><span>{{t:statValidators}}</span></div>
+      <div class="stat"><b data-count="{{testCount}}">{{testCount}}</b><span>{{t:statTests}}</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="playground" class="section band" aria-labelledby="play-title">
+  <div class="band-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile">{{icon:terminal}}</span>{{t:playEyebrow}}</span>
+      <h2 id="play-title" class="h2">{{t:playTitle}}</h2>
+      <p class="lead">{{t:playLead}}</p>
+    </div>
+    <div class="play" v-data="playground()" data-reveal>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="ytablist" role="tablist" aria-label="{{t:playEditor}}">
+            <button type="button" class="ytab" role="tab" id="in-tab-0" aria-controls="in-panel-0" :aria-selected="left === 0 ? 'true' : 'false'" aria-selected="true" :tabindex="left === 0 ? '0' : '-1'" @click="left = 0" @keydown="leftKey($event, 0)">{{icon:file}}{{t:playEditor}}</button>
+            <button type="button" class="ytab" role="tab" id="in-tab-1" aria-controls="in-panel-1" :aria-selected="left === 1 ? 'true' : 'false'" aria-selected="false" :tabindex="left === 1 ? '0' : '-1'" tabindex="-1" @click="left = 1" @keydown="leftKey($event, 1)">{{icon:code}}{{t:playSchema}}</button>
+          </div>
+        </div>
+        <div id="in-panel-0" role="tabpanel" aria-labelledby="in-tab-0" v-show="left === 0" class="panel-stack">
+          <div class="ysegs" role="radiogroup" aria-label="{{t:playPresets}}">
+            <button type="button" class="seg" role="radio" v-for="(p, i) in presets" :aria-checked="preset === p.id ? 'true' : 'false'" :tabindex="(preset === p.id || (preset === '' && i === 0)) ? '0' : '-1'" @click="load(p.id)" @keydown="presetKey($event, i)" v-text="p.label"></button>
+          </div>
+          <div class="editor">
+            <pre class="editor-gutter" aria-hidden="true" v-text="lineNumbers">1</pre>
+            <div class="editor-body">
+              <pre class="editor-hl" aria-hidden="true" v-html="highlighted"></pre>
+              <textarea class="editor-input" v-model="src" @input="edited()" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="{{t:playEditor}}" aria-describedby="editor-help"></textarea>
+            </div>
+          </div>
+          <p id="editor-help" class="sr-only">{{t:editorHelp}}</p>
+        </div>
+        <div id="in-panel-1" role="tabpanel" aria-labelledby="in-tab-1" v-show="left === 1" style="display:none"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">schema.ts</span></div>{{code:schema}}</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <div class="ytablist" role="tablist" aria-label="{{t:tabResult}}">
+            <button type="button" class="ytab" role="tab" v-for="(name, i) in tabs" :id="'out-tab-' + i" aria-controls="out-panel" :aria-selected="tab === i ? 'true' : 'false'" :tabindex="tab === i ? '0' : '-1'" @click="select(i)" @keydown="tabKey($event, i)"><span v-text="name"></span><span class="count" v-if="i === 1 && problems > 0" v-text="problems"></span></button>
+          </div>
+          <span class="play-status" :class="ok ? 'ok' : 'err'" role="status" aria-live="polite"><span v-if="ok">{{icon:circle-check}}</span><span v-else>{{icon:circle-alert}}</span><span v-text="status"></span></span>
+        </div>
+        <div id="out-panel" class="out" role="tabpanel" :aria-labelledby="'out-tab-' + tab" tabindex="0">
+          <div v-if="tab === 0">
+            <div class="out-rows" v-if="ok">
+              <div class="out-row" v-for="(row, i) in rows" :key="row.key" :style="'animation-delay:' + (i * 30) + 'ms'">
+                <span class="k" v-text="row.key"></span>
+                <span class="v" :class="{ secret: row.secret }"><span v-text="row.value"></span><em class="from" v-if="row.from" v-text="row.from"></em></span>
+                <span class="t" v-text="row.type"></span>
+              </div>
+            </div>
+            <div class="out-empty" v-else>
+              {{art:report}}
+              <span v-text="status"></span>
+              <button type="button" class="seg" @click="select(1)">{{t:tabError}} {{icon:arrow-right}}</button>
+            </div>
+          </div>
+          <div v-if="tab === 1">
+            <pre v-if="!ok" v-html="report"></pre>
+            <div class="out-empty" v-else>{{art:types}}<span>{{t:errorNone}}</span></div>
+          </div>
+          <div v-if="tab === 2">{{code:inferred}}</div>
+        </div>
+        <p class="yhint">{{icon:eye-off}}<span>{{t:resultHint}}</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="why-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile rose">{{icon:circle-alert}}</span>{{t:whyEyebrow}}</span>
+      <h2 id="why-title" class="h2">{{t:whyTitle}}</h2>
+    </div>
+    <div class="cols cols-3 mt-l">
+      <article class="card" data-reveal style="--i:0"><span class="tile rose">{{icon:list-checks}}</span><h3>{{t:why1Title}}</h3><p>{{t:why1Body}}</p></article>
+      <article class="card" data-reveal style="--i:1"><span class="tile violet">{{icon:eye-off}}</span><h3>{{t:why2Title}}</h3><p>{{t:why2Body}}</p></article>
+      <article class="card" data-reveal style="--i:2"><span class="tile sky">{{icon:type}}</span><h3>{{t:why3Title}}</h3><p>{{t:why3Body}}</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="section band" aria-labelledby="how-title">
+  <div class="band-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile teal">{{icon:list-checks}}</span>{{t:howEyebrow}}</span>
+      <h2 id="how-title" class="h2">{{t:howTitle}}</h2>
+      <p class="lead">{{t:howLead}}</p>
+    </div>
+    <ol class="ysteps mt-l">
+      <li class="card static ystep" data-reveal style="--i:0">
+        <span class="ystep-n" aria-hidden="true">1</span><h3>{{t:how1Title}}</h3><p>{{t:how1Body}}</p>
+        <div class="install ystep-install" v-data="copier('npm i envyak')">
+          <span><span class="dollar">$</span> npm i envyak</span>
+          <button type="button" class="ycopy" :class="{ done: done }" @click="copy()" aria-label="{{t:copyInstall}}"><span v-show="!done">{{icon:copy}}</span><span v-show="done" style="display:none">{{icon:check}}</span></button>
+        </div>
+      </li>
+      <li class="card static ystep" data-reveal style="--i:1">
+        <span class="ystep-n" aria-hidden="true">2</span><h3>{{t:how2Title}}</h3><p>{{t:how2Body}}</p>
+        <div class="win ystep-win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">config.js</span></div>{{code:how2}}</div>
+      </li>
+      <li class="card static ystep" data-reveal style="--i:2">
+        <span class="ystep-n" aria-hidden="true">3</span><h3>{{t:how3Title}}</h3><p>{{t:how3Body}}</p>
+        <div class="win ystep-win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">server.js</span></div>{{code:how3}}</div>
+      </li>
+    </ol>
+  </div>
+</section>
+
+<section id="features" class="section" aria-labelledby="feat-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile">{{icon:sparkles}}</span>{{t:featEyebrow}}</span>
+      <h2 id="feat-title" class="h2">{{t:featTitle}}</h2>
+    </div>
+    <div class="bento">
+      <article class="card b-big" data-reveal style="--i:0">
+        <span class="tile rose">{{icon:list-checks}}</span><h3>{{t:feat2Title}}</h3><p>{{t:feat2Body}}</p>
+        <div class="win mini-report" aria-hidden="true"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">EnvError</span></div>{{miniReport}}</div>
+        {{art:report}}
+      </article>
+      <article class="card b-wide" data-reveal style="--i:1">
+        <span class="tile violet">{{icon:lock}}</span><h3>{{t:feat3Title}}</h3><p>{{t:feat3Body}}</p>
+        <div class="chips"><span class="chip masked">API_KEY: <b>[secret]</b></span><span class="chip">String(config)</span><span class="chip">JSON.stringify</span><span class="chip">util.inspect</span><span class="chip">EnvError</span></div>
+      </article>
+      <article class="card" data-reveal style="--i:2">
+        <span class="tile sky">{{icon:type}}</span><h3>{{t:feat1Title}}</h3><p>{{t:feat1Body}}</p>
+        {{art:types}}
+      </article>
+      <article class="card" data-reveal style="--i:3">
+        <span class="tile">{{icon:feather}}</span><h3>{{t:feat4Title}}</h3><p>{{t:feat4Body}}</p>
+        <div class="big-num"><span data-count="{{sizeKb}}" data-decimals="1">{{sizeKb}}</span> kB</div>
+      </article>
+      <article class="card" data-reveal style="--i:4">
+        <span class="tile teal">{{icon:cloud}}</span><h3>{{t:feat5Title}}</h3><p>{{t:feat5Body}}</p>
+        {{art:runtimes}}
+      </article>
+      <article class="card" data-reveal style="--i:5">
+        <span class="tile lime">{{icon:toggle-right}}</span><h3>{{t:feat6Title}}</h3><p>{{t:feat6Body}}</p>
+        <div class="chips"><span class="chip on">yes</span><span class="chip on">ON</span><span class="chip on">0</span><span class="chip off">y</span><span class="chip off">0x10</span><span class="chip off">02-30</span></div>
+      </article>
+      <article class="card" data-reveal style="--i:6">
+        <span class="tile slate">{{icon:server}}</span><h3>{{t:feat7Title}}</h3><p>{{t:feat7Body}}</p>
+        <div class="split"><div><b>dev</b>START = 2024-01-01</div><div><b>prod</b>START <span class="bad">is missing</span></div></div>
+      </article>
+      <article class="card" data-reveal style="--i:7">
+        <span class="tile violet">{{icon:shield-check}}</span><h3>{{t:feat8Title}}</h3><p>{{t:feat8Body}}</p>
+        {{art:vault}}
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="api" class="section band" aria-labelledby="api-title">
+  <div class="band-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile sky">{{icon:braces}}</span>{{t:apiEyebrow}}</span>
+      <h2 id="api-title" class="h2">{{t:apiTitle}}</h2>
+      <p class="lead">{{t:apiLead}}</p>
+    </div>
+    <div class="cols cols-2-lg mt-l">
+      <div class="table-wrap" data-reveal>
+        <table class="table-yak">
+          <thead><tr><th scope="col">{{t:apiColValidator}}</th><th scope="col">{{t:apiColAccepts}}</th><th scope="col">{{t:apiColReturns}}</th></tr></thead>
+          <tbody>
+            <tr><td><code>str()</code></td><td>{{t:apiStr}}</td><td><code>string</code></td></tr>
+            <tr><td><code>num()</code></td><td>{{t:apiNum}}</td><td><code>number</code></td></tr>
+            <tr><td><code>int()</code></td><td>{{t:apiInt}}</td><td><code>number</code></td></tr>
+            <tr><td><code>port()</code></td><td>{{t:apiPort}}</td><td><code>number</code></td></tr>
+            <tr><td><code>bool()</code></td><td>{{t:apiBool}}</td><td><code>boolean</code></td></tr>
+            <tr><td><code>url()</code></td><td>{{t:apiUrl}}</td><td><code>string</code></td></tr>
+            <tr><td><code>email()</code></td><td>{{t:apiEmail}}</td><td><code>string</code></td></tr>
+            <tr><td><code>oneOf([...])</code></td><td>{{t:apiOneOf}}</td><td><code>'a' | 'b'</code></td></tr>
+            <tr><td><code>list(item)</code></td><td>{{t:apiList}}</td><td><code>readonly T[]</code></td></tr>
+            <tr><td><code>json&lt;T&gt;()</code></td><td>{{t:apiJson}}</td><td><code>T</code></td></tr>
+            <tr><td><code>date()</code></td><td>{{t:apiDate}}</td><td><code>Date</code></td></tr>
+            <tr><td><code>custom(fn)</code></td><td>{{t:apiCustom}}</td><td><code>R</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cols" data-reveal style="--i:1">
+        <div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">config.ts</span></div>{{code:quick}}</div>
+        <div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">terminal</span></div>{{miniReportFull}}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="ex-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile teal">{{icon:rocket}}</span>{{t:examplesEyebrow}}</span>
+      <h2 id="ex-title" class="h2">{{t:examplesTitle}}</h2>
+    </div>
+    <div class="mt-l" v-data="tabs(5)" data-reveal>
+      <div class="ytablist" role="tablist" aria-label="{{t:examplesTitle}}">
+        <button type="button" class="ytab" role="tab" id="ex-tab-0" aria-controls="ex-panel-0" :aria-selected="tab === 0 ? 'true' : 'false'" aria-selected="true" :tabindex="tab === 0 ? '0' : '-1'" @click="select(0)" @keydown="key($event, 0)">{{icon:server}}Node.js</button>
+        <button type="button" class="ytab" role="tab" id="ex-tab-1" aria-controls="ex-panel-1" :aria-selected="tab === 1 ? 'true' : 'false'" aria-selected="false" :tabindex="tab === 1 ? '0' : '-1'" tabindex="-1" @click="select(1)" @keydown="key($event, 1)">{{icon:zap}}Bun</button>
+        <button type="button" class="ytab" role="tab" id="ex-tab-2" aria-controls="ex-panel-2" :aria-selected="tab === 2 ? 'true' : 'false'" aria-selected="false" :tabindex="tab === 2 ? '0' : '-1'" tabindex="-1" @click="select(2)" @keydown="key($event, 2)">{{icon:shield-check}}Deno</button>
+        <button type="button" class="ytab" role="tab" id="ex-tab-3" aria-controls="ex-panel-3" :aria-selected="tab === 3 ? 'true' : 'false'" aria-selected="false" :tabindex="tab === 3 ? '0' : '-1'" tabindex="-1" @click="select(3)" @keydown="key($event, 3)">{{icon:cloud}}Workers</button>
+        <button type="button" class="ytab" role="tab" id="ex-tab-4" aria-controls="ex-panel-4" :aria-selected="tab === 4 ? 'true' : 'false'" aria-selected="false" :tabindex="tab === 4 ? '0' : '-1'" tabindex="-1" @click="select(4)" @keydown="key($event, 4)">{{icon:layers}}Vite</button>
+      </div>
+      <div class="mt-s">
+        <div id="ex-panel-0" role="tabpanel" aria-labelledby="ex-tab-0" v-show="tab === 0"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">server.js</span></div>{{code:node}}</div></div>
+        <div id="ex-panel-1" role="tabpanel" aria-labelledby="ex-tab-1" v-show="tab === 1" style="display:none"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">index.ts</span></div>{{code:bun}}</div></div>
+        <div id="ex-panel-2" role="tabpanel" aria-labelledby="ex-tab-2" v-show="tab === 2" style="display:none"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">main.ts</span></div>{{code:deno}}</div></div>
+        <div id="ex-panel-3" role="tabpanel" aria-labelledby="ex-tab-3" v-show="tab === 3" style="display:none"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">worker.js</span></div>{{code:workers}}</div></div>
+        <div id="ex-panel-4" role="tabpanel" aria-labelledby="ex-tab-4" v-show="tab === 4" style="display:none"><div class="win"><div class="win-bar"><i></i><i></i><i></i><span class="win-tab">src/config.ts</span></div>{{code:vite}}</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bench" class="section band" aria-labelledby="bench-title">
+  <div class="band-grid" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile">{{icon:gauge}}</span>{{t:benchEyebrow}}</span>
+      <h2 id="bench-title" class="h2">{{t:benchTitle}}</h2>
+      <p class="lead">{{t:benchLead}}</p>
+    </div>
+    <div class="card static mt-l" data-reveal>{{benchBars}}<p class="yhint mt-m">{{icon:circle-alert}}<span>{{t:benchHand}}</span></p></div>
+    <div class="card static mt-s" data-reveal>
+      <div class="bench-head"><span class="tile teal">{{icon:feather}}</span><div><h3>{{t:sizeTitle}}</h3><p>{{t:sizeLead}}</p></div></div>
+      {{sizeBars}}
+    </div>
+    <div class="mt-xl" data-reveal>
+      <h3 class="h2" style="font-size:clamp(1.6rem,3vw,2.2rem)">{{t:compareTitle}}</h3>
+      <p class="lead" style="margin-bottom:1.5rem">{{t:compareLead}}</p>
+      {{compareTable}}
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="compat-title">
+  <div class="wrap">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow"><span class="tile violet">{{icon:layers}}</span>{{t:compatEyebrow}}</span>
+      <h2 id="compat-title" class="h2">{{t:compatTitle}}</h2>
+    </div>
+    <div class="cols compat mt-l">
+      <div class="card" data-reveal style="--i:0;display:flex;align-items:center;gap:1rem"><span class="tile lime">{{icon:server}}</span><p>{{t:compatNode}}</p></div>
+      <div class="card" data-reveal style="--i:1;display:flex;align-items:center;gap:1rem"><span class="tile">{{icon:zap}}</span><p>{{t:compatBun}}</p></div>
+      <div class="card" data-reveal style="--i:2;display:flex;align-items:center;gap:1rem"><span class="tile slate">{{icon:shield-check}}</span><p>{{t:compatDeno}}</p></div>
+      <div class="card" data-reveal style="--i:3;display:flex;align-items:center;gap:1rem"><span class="tile sky">{{icon:cloud}}</span><p>{{t:compatEdge}}</p></div>
+      <div class="card" data-reveal style="--i:4;display:flex;align-items:center;gap:1rem"><span class="tile teal">{{icon:globe}}</span><p>{{t:compatBrowser}}</p></div>
+      <div class="card" data-reveal style="--i:5;display:flex;align-items:center;gap:1rem"><span class="tile violet">{{icon:type}}</span><p>{{t:compatTs}}</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" class="section band" aria-labelledby="faq-title">
+  <div class="band-grid" aria-hidden="true"></div>
+  <div class="wrap" style="max-width:56rem">
+    <div class="section-head center" data-reveal>
+      <span class="eyebrow"><span class="tile sky">{{icon:book}}</span>{{t:faqEyebrow}}</span>
+      <h2 id="faq-title" class="h2">{{t:faqTitle}}</h2>
+    </div>
+    <div class="faq-list mt-l" v-data="faq()" data-reveal>
+      {{faqItems}}
+    </div>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="cta-title">
+  <div class="wrap">
+    <div class="cta-band" data-reveal>
+      <h2 id="cta-title">{{t:ctaTitle}}</h2>
+      <p>{{t:ctaLead}}</p>
+      <div class="cta-row">
+        <a class="btn btn-amber" href="#playground">{{icon:rocket}}{{t:ctaStart}}</a>
+        <a class="btn btn-glass" href="https://github.com/kwy404/envyak">{{icon:brand-github}}GitHub</a>
+      </div>
+      {{art:cta}}
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="yfooter">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="{{base}}{{langPath}}"><img src="{{base}}favicon.svg" alt="" width="34" height="34" decoding="async"><span>envyak</span></a>
+        <p style="margin-top:1rem;max-width:22rem">{{t:footerTagline}}</p>
+        <p style="margin-top:1rem">{{t:footerBuilt}}</p>
+      </div>
+      <div>
+        <h4>{{t:footerProject}}</h4>
+        <ul>
+          <li><a href="https://github.com/kwy404/envyak">{{icon:brand-github}} GitHub</a></li>
+          <li><a href="https://www.npmjs.com/package/envyak">{{icon:package}} npm</a></li>
+          <li><a href="https://github.com/kwy404/envyak/blob/main/CHANGELOG.md">{{icon:clock}} {{t:footerChangelog}}</a></li>
+          <li><a href="https://github.com/kwy404/envyak/issues">{{icon:circle-alert}} {{t:footerIssues}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>{{t:footerLinks}}</h4>
+        <ul>
+          <li><a href="https://github.com/kwy404/envyak#readme">{{icon:book}} {{t:footerDocs}}</a></li>
+          <li><a href="#playground">{{icon:terminal}} {{t:navPlayground}}</a></li>
+          <li><a href="#api">{{icon:braces}} {{t:navApi}}</a></li>
+          <li><a href="#bench">{{icon:gauge}} {{t:navBench}}</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>{{t:footerMore}}</h4>
+        <ul>
+          <li><a href="https://github.com/kwy404/monsoon">{{icon:layers}} Monsoon</a></li>
+          <li><a href="https://github.com/kwy404/Voodoo.js">{{icon:sparkles}} Voodoo.js</a></li>
+          <li><a href="https://github.com/kwy404/glyphfox">{{icon:heart}} glyphfox</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-base"><span>{{t:footerMade}}</span><span>envyak {{version}}</span></div>
+  </div>
+</footer>
+
+<script type="application/json" id="i18n">{{STRINGS}}</script>
+<script type="application/json" id="langs">{{LANGS}}</script>
+<script type="module">
+{{SCRIPT}}
+</script>
+</body>
+</html>
