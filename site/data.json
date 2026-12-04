@@ -1,0 +1,57 @@
+{
+  "machine": "Node v24.16.0 on Windows 10 x64, a modest desktop.",
+  "bench": [
+    {
+      "name": "envyak",
+      "version": "0.1.0",
+      "rate": 560800,
+      "me": true
+    },
+    {
+      "name": "@t3-oss/env-core + zod",
+      "version": "0.13.11, zod 4.6.7",
+      "rate": 559600
+    },
+    {
+      "name": "envalid",
+      "version": "9.0.0",
+      "rate": 92400
+    },
+    {
+      "name": "znv + zod",
+      "version": "1.0.0, zod 4.6.7",
+      "rate": 44000
+    },
+    {
+      "name": "hand written",
+      "version": "baseline",
+      "rate": 1166400,
+      "base": true
+    }
+  ],
+  "size": [
+    {
+      "name": "envyak",
+      "bytes": 1813,
+      "me": true
+    },
+    {
+      "name": "envalid",
+      "bytes": 2307
+    },
+    {
+      "name": "@t3-oss/env-core + zod/mini",
+      "bytes": 4519
+    },
+    {
+      "name": "@t3-oss/env-core + zod",
+      "bytes": 93230
+    },
+    {
+      "name": "znv + zod",
+      "bytes": 94320
+    }
+  ],
+  "sizeWhole": 2640,
+  "tests": 183
+}
