@@ -56,7 +56,7 @@
   },
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test test/*.test.js && tsc -p tsconfig.json",
+    "test": "node scripts/build.mjs && node scripts/test.mjs && tsc -p tsconfig.json",
     "test:types": "tsc -p tsconfig.json",
     "coverage": "node scripts/build.mjs && node --test --experimental-test-coverage --test-coverage-exclude=dist/** --test-coverage-exclude=test/** test/*.test.js",
     "bench": "node bench/run.mjs",
